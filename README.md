@@ -158,6 +158,37 @@ Perbedaan di serverless yang perlu diketahui:
   - Halaman HTML milik Vercel (bukan JSON) → Deployment Protection/domain
     belum benar di project Vercel-nya.
 
+### Relay gratis via Cloudflare Worker (bila tidak punya proxy)
+
+Bila IP Vercel/datacenter diblokir Cloudflare (403) dan kamu tidak punya
+proxy/VPS, selaikan request lewat **Cloudflare Worker** gratis
+(`relay/worker.js`): Worker yang mengambil halaman sumber, aplikasi tetap
+tidak berubah selain dua env.
+
+Deploy sekali (dashboard, tanpa install apa pun):
+
+1. cloudflare.com → **Workers & Pages** → **Create** → **Worker** →
+   beri nama (mis. `kotak-relay`) → **Deploy**.
+2. Edit kode (kode di `relay/worker.js`) → **Deploy**.
+3. **Settings → Variables → Add variable**: `RELAY_TOKEN` = token rahasia
+   pilihanmu (secret).
+4. Catat URL Worker-nya (mis. `https://kotak-relay.<subdomain>.workers.dev`).
+
+Lalu di env aplikasi (lokal/Vercel) isi:
+
+```
+RELAY_URL=https://kotak-relay.<subdomain>.workers.dev
+RELAY_TOKEN=<token yang sama>
+```
+
+Relay menolak domain selain `*.nontonanimeid.boats` dan
+`*.kotakanimeid.link`, jadi ia bukan proxy terbuka untuk umum.
+Catatan jujur: Worker gratis berbagi egress Cloudflare — Cloudflare
+situs sumber umumnya tidak memblokir lalu lintas dari jaringannya sendiri,
+tapi tidak ada jaminan 100%. Plan gratis: 100.000 request/hari, tanpa
+kartu kredit. Alternatif via CLI ada di `relay/package.json`
+(`npm run deploy`).
+
 ### Soal "terdeteksi nge-scrape" oleh situs sumber
 
 Tidak ada pengaturan yang membuat scraper **100% tidak terdeteksi** — server

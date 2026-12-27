@@ -26,6 +26,21 @@ function cookieHeader() {
   return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
 }
 
+// Cookie dari Worker relay datang sebagai header JSON x-relay-set-cookie.
+function storeRelayCookies(res) {
+  try {
+    const raw = res.headers.get('x-relay-set-cookie');
+    if (!raw) return;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return;
+    for (const c of list) {
+      const pair = String(c).split(';')[0];
+      const i = pair.indexOf('=');
+      if (i > 0) jar.set(pair.slice(0, i).trim(), pair.slice(i + 1).trim());
+    }
+  } catch { /* abaikan */ }
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function throttle() {
@@ -143,6 +158,19 @@ function getProxyDispatcher() {
   return proxyDispatcher || null;
 }
 
+// ---------- relay Cloudflare Worker opsional ----------
+// Alternatif gratis tanpa proxy/VPS berbayar: RELAY_URL = URL Worker
+// (mis. https://kotak-relay.<akun>.workers.dev) + RELAY_TOKEN yang sama
+// dengan secret Worker. Aktif hanya bila keduanya diisi.
+let relayConfig = false;
+function getRelayConfig() {
+  if (relayConfig !== false) return relayConfig;
+  const base = String(process.env.RELAY_URL || '').replace(/\/$/, '');
+  const token = String(process.env.RELAY_TOKEN || '');
+  relayConfig = base && token ? { base, token } : null;
+  return relayConfig;
+}
+
 // Header client-hints yang konsisten dengan User-Agent Chrome yang dipakai,
 // supaya permukaan header kita menyerupai satu browser yang sama terus.
 function secChHeaders(ua) {
@@ -165,6 +193,8 @@ const RETRYABLE_STATUS = new Set([403, 408, 429, 500, 502, 503, 504]);
 
 function mapUpstreamStatus(upstream) {
   if (upstream === 404) return 404;
+  // 401 dari relay = token salah antara aplikasi & Worker (bukan upstream).
+  if (upstream === 401) return 503;
   if (upstream === 403 || upstream === 429) return 503;
   return 502;
 }
@@ -219,14 +249,26 @@ async function attemptOnce(initialUrl, { method, body, contentType, referer, hea
       if (ck) hdrs.Cookie = ck;
 
       const dispatcher = typeof getProxyDispatcher === 'function' ? getProxyDispatcher() : null;
-      const res = await fetch(currentUrl, {
+      const relay = getRelayConfig();
+      let fetchUrl = currentUrl;
+      let fetchHeaders = hdrs;
+      let fetchBody = currentMethod === 'GET' || currentMethod === 'HEAD' ? undefined : currentBody;
+      if (relay) {
+        // Lewat Cloudflare Worker relay (relay/worker.js): URL asli dibawa
+        // sebagai query ?url=..., token diverifikasi Worker. Guard allowlist
+        // tetap berlaku di sini untuk URL asli sebelum dikirim.
+        fetchUrl = `${relay.base}/?url=${encodeURIComponent(currentUrl)}`;
+        fetchHeaders = { ...hdrs, 'x-relay-token': relay.token };
+      }
+      const res = await fetch(fetchUrl, {
         method: currentMethod,
-        body: currentMethod === 'GET' || currentMethod === 'HEAD' ? undefined : currentBody,
+        body: fetchBody,
         signal: controller.signal,
-        headers: hdrs,
+        headers: fetchHeaders,
         redirect: 'manual',
         ...(dispatcher ? { dispatcher } : {}),
       });
+      storeRelayCookies(res);
       storeCookies(res);
 
       const location = res.headers.get('location');
@@ -333,10 +375,12 @@ async function requestWithRetries(pathOrUrl, opts) {
     }
 
     if (res.status >= 400) {
-      const hint =
-        res.status === 403 || res.status === 429
-          ? ' (Cloudflare menolak sesi kami sementara — coba lagi sebentar, atau naikkan THROTTLE_MS)'
-          : '';
+      let hint = '';
+      if (res.status === 401) {
+        hint = ' (relay Cloudflare menolak token — samakan RELAY_TOKEN di aplikasi & Worker)';
+      } else if (res.status === 403 || res.status === 429) {
+        hint = ' (Cloudflare menolak sesi kami sementara — coba lagi sebentar, atau naikkan THROTTLE_MS)';
+      }
       throw new HttpError(`Situs sumber membalas ${res.status}${hint}`, {
         status: mapUpstreamStatus(res.status),
         url,
