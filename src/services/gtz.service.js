@@ -9,6 +9,10 @@ const { scrapeGenres, scrapeGenre } = require('../scrape/gtz.genre');
 const { scrapeSearch } = require('../scrape/gtz.search');
 const { scrapeDetail } = require('../scrape/gtz.detail');
 const { scrapeEpisode } = require('../scrape/gtz.episode');
+const { scrapeUpcoming } = require('../scrape/gtz.upcoming');
+const { scrapeAzLists } = require('../scrape/gtz.azlist');
+const { scrapeBlog, scrapeBlogDetail } = require('../scrape/gtz.blog');
+const { scrapeTaxonomy, scrapeSeason } = require('../scrape/gtz.taxonomy');
 
 function badRequest(message) {
   const e = new Error(message);
@@ -59,6 +63,43 @@ class GtzService {
 
   complete(page = 1, opts = {}) {
     return scrapeComplete(page, opts);
+  }
+
+  upcoming(page = 1, opts = {}) {
+    return scrapeUpcoming(page, opts);
+  }
+
+  azlists(opts = {}) {
+    return scrapeAzLists(opts);
+  }
+
+  blog(opts = {}) {
+    return scrapeBlog(opts);
+  }
+
+  blogDetail(input, opts = {}) {
+    if (!input) throw badRequest('Slug atau URL blog wajib diisi');
+    return scrapeBlogDetail(input, opts);
+  }
+
+  studio(input, page = undefined, opts = {}) {
+    if (!input) throw badRequest('Slug studio wajib diisi');
+    return scrapeTaxonomy('studio', input, page, opts);
+  }
+
+  cast(input, page = undefined, opts = {}) {
+    if (!input) throw badRequest('Slug cast wajib diisi');
+    return scrapeTaxonomy('cast', input, page, opts);
+  }
+
+  director(input, page = undefined, opts = {}) {
+    if (!input) throw badRequest('Slug director wajib diisi');
+    return scrapeTaxonomy('director', input, page, opts);
+  }
+
+  season(input, opts = {}) {
+    if (!input) throw badRequest('Slug season wajib diisi');
+    return scrapeSeason(input, opts);
   }
 
   schedule(opts = {}) {

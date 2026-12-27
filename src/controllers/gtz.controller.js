@@ -44,12 +44,23 @@ const opts = (req) => {
   }
   const server = cleanString(req.query.server, { max: 64, label: 'server' });
   if (server && !/^[a-z0-9 _-]+$/i.test(server)) throw badRequest('Nama server tidak valid');
+  // genre boleh diulang (?genre=action&genre=fantasy) atau dipisah koma.
+  const genreRaw = req.query.genre;
+  const genre = Array.isArray(genreRaw)
+    ? genreRaw.map((g) => cleanString(g, { max: 40, label: 'genre' })).filter(Boolean).join(',')
+    : cleanString(genreRaw, { max: 200, label: 'genre' });
   return {
     force: req.query.force === '1',
     perPage: req.query.per_page == null ? undefined : intQuery(req, 'per_page', { def: 20, min: 1, max: 100, label: 'per_page' }),
-    genre: cleanString(req.query.genre, { max: 80, label: 'genre' }),
+    genre: genre || undefined,
     server,
     resolve,
+    status: cleanString(req.query.status, { max: 20, label: 'status' })?.toLowerCase(),
+    type: cleanString(req.query.type, { max: 20, label: 'type' })?.toLowerCase(),
+    sub: cleanString(req.query.sub, { max: 10, label: 'sub' })?.toLowerCase(),
+    order: cleanString(req.query.order, { max: 20, label: 'order' })?.toLowerCase(),
+    period: cleanString(req.query.period, { max: 10, label: 'period' })?.toLowerCase(),
+    show: cleanString(req.query.show, { max: 5, label: 'show' }),
   };
 };
 
@@ -89,6 +100,30 @@ exports.ongoing = wrap((req) => service.ongoing(pageOf(req), opts(req)));
 exports.popular = wrap((req) => service.popular(pageOf(req), opts(req)));
 exports.complete = wrap((req) => service.complete(pageOf(req), opts(req)));
 exports.schedule = wrap((req) => service.schedule(opts(req)));
+exports.upcoming = wrap((req) => service.upcoming(pageOf(req), opts(req)));
+exports.azlists = wrap((req) => {
+  const o = opts(req);
+  return service.azlists({ show: o.show || null, page: pageOf(req), force: o.force });
+});
+exports.blog = wrap((req) => service.blog(opts(req)));
+exports.blogDetail = wrap((req) => {
+  const slug = cleanString(req.params.slug || req.query.slug || req.query.url, { max: 500, label: 'Slug blog' });
+  if (!slug) throw badRequest('Slug blog wajib diisi');
+  return service.blogDetail(slug, opts(req));
+});
+for (const kind of ['studio', 'cast', 'director']) {
+  exports[kind] = wrap((req) => {
+    const slug = cleanString(req.params.slug || req.query.slug || req.query.url, { max: 500, label: `Slug ${kind}` });
+    if (!slug) throw badRequest(`Slug ${kind} wajib diisi`);
+    return service[kind](slug, req.query.page ? pageOf(req) : undefined, opts(req));
+  });
+}
+exports.season = wrap((req) => {
+  const slug = cleanString(req.params.slug || req.query.slug || req.query.url, { max: 500, label: 'Slug season' });
+  if (!slug) throw badRequest('Slug season wajib diisi');
+  return service.season(slug, opts(req));
+});
+
 exports.genres = wrap((req) => {
   const sort = cleanString(req.query.sort, { max: 16, label: 'sort' })?.toLowerCase() || null;
   if (sort && !['az', 'popular', 'ongoing'].includes(sort)) {

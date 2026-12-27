@@ -247,10 +247,11 @@
   });
 
   /* ---------------- definisi kartu endpoint ---------------- */
+  var GENRE_HINTS = ['action', 'adventure', 'comedy', 'drama', 'fantasy', 'horror', 'isekai', 'mystery', 'psychological', 'reincarnation', 'romance', 'school', 'sci-fi', 'shounen', 'slice-of-life', 'sports', 'supernatural', 'thriller'];
   var CARDS = [
     {
       icon: '🏠', title: 'Home', path: '/api/home',
-      desc: 'Episode terbaru, 20 per halaman.',
+      desc: 'Rilisan terbaru + sections (populer, ongoing, blog), 20 per halaman.',
       fields: [
         { id: 'homePage', label: 'Halaman', type: 'number', value: '1', min: '1' },
       ],
@@ -258,41 +259,112 @@
     },
     {
       icon: '🗂️', title: 'Katalog Semua Anime', path: '/api/catalog',
-      desc: 'Seluruh katalog anime, 30 per halaman.',
+      desc: 'Seluruh katalog anime, 30 per halaman. Bisa difilter status/tipe/sub/urutan/genre.',
       fields: [
         { id: 'catalogPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+        {
+          id: 'catalogStatus', label: 'Status', type: 'select',
+          options: [
+            { v: '', t: 'Semua' },
+            { v: 'ongoing', t: 'Ongoing' },
+            { v: 'completed', t: 'Completed' },
+            { v: 'upcoming', t: 'Upcoming' },
+            { v: 'hiatus', t: 'Hiatus' },
+          ],
+        },
+        {
+          id: 'catalogType', label: 'Tipe', type: 'select',
+          options: [
+            { v: '', t: 'Semua' },
+            { v: 'tv', t: 'TV' },
+            { v: 'movie', t: 'Movie' },
+            { v: 'ova', t: 'OVA' },
+            { v: 'ona', t: 'ONA' },
+            { v: 'special', t: 'Special' },
+            { v: 'bd', t: 'BD' },
+            { v: 'music', t: 'Music' },
+            { v: 'live action', t: 'Live Action' },
+          ],
+        },
+        {
+          id: 'catalogSub', label: 'Sub', type: 'select',
+          options: [
+            { v: '', t: 'Semua' },
+            { v: 'sub', t: 'Sub' },
+            { v: 'dub', t: 'Dub' },
+            { v: 'raw', t: 'RAW' },
+          ],
+        },
+        {
+          id: 'catalogOrder', label: 'Urutkan', type: 'select',
+          options: [
+            { v: '', t: 'Default' },
+            { v: 'update', t: 'Latest Update' },
+            { v: 'latest', t: 'Latest Added' },
+            { v: 'popular', t: 'Popular' },
+            { v: 'rating', t: 'Rating' },
+            { v: 'title', t: 'A–Z' },
+            { v: 'titlereverse', t: 'Z–A' },
+          ],
+        },
+        { id: 'catalogGenre', label: 'Filter genre (opsional)', type: 'text', wide: true, placeholder: 'action, fantasy', list: GENRE_HINTS },
       ],
-      build: function (v) { return '/api/catalog?page=' + enc(v.catalogPage || '1'); },
+      build: function (v) {
+        var u = '/api/catalog?page=' + enc(v.catalogPage || '1');
+        if (v.catalogStatus) u += '&status=' + enc(v.catalogStatus);
+        if (v.catalogType) u += '&type=' + enc(v.catalogType);
+        if (v.catalogSub) u += '&sub=' + enc(v.catalogSub);
+        if (v.catalogOrder) u += '&order=' + enc(v.catalogOrder);
+        if (v.catalogGenre) u += '&genre=' + enc(v.catalogGenre);
+        return u;
+      },
     },
     {
       icon: '🔄', title: 'Ongoing', path: '/api/ongoing',
-      desc: 'Anime yang sedang tayang musim ini.',
+      desc: 'Anime yang sedang tayang, 30 per halaman.',
       fields: [
         { id: 'ongoingPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
-        { id: 'ongoingPerPage', label: 'Per halaman', type: 'number', value: '20', min: '1' },
       ],
-      build: function (v) { return '/api/ongoing?page=' + enc(v.ongoingPage || '1') + '&per_page=' + enc(v.ongoingPerPage || '20'); },
-    },
-    {
-      icon: '🔥', title: 'Popular', path: '/api/popular',
-      desc: 'Terpopuler (30 per halaman), bisa difilter genre.',
-      fields: [
-        {
-          id: 'popularGenre', label: 'Genre', type: 'select',
-          options: ['Action', 'Comedy', 'Fantasy', 'Isekai', 'Romance', 'School'],
-        },
-        { id: 'popularPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
-      ],
-      build: function (v) { return '/api/popular?genre=' + enc(v.popularGenre) + '&page=' + enc(v.popularPage || '1'); },
+      build: function (v) { return '/api/ongoing?page=' + enc(v.ongoingPage || '1'); },
     },
     {
       icon: '✅', title: 'Complete', path: '/api/complete',
       desc: 'Anime tamat (status Completed), 30 per halaman.',
       fields: [
         { id: 'completePage', label: 'Halaman', type: 'number', value: '1', min: '1' },
-        { id: 'completePerPage', label: 'Per halaman', type: 'number', value: '20', min: '1' },
       ],
-      build: function (v) { return '/api/complete?page=' + enc(v.completePage || '1') + '&per_page=' + enc(v.completePerPage || '20'); },
+      build: function (v) { return '/api/complete?page=' + enc(v.completePage || '1'); },
+    },
+    {
+      icon: '⏳', title: 'Segera Tayang', path: '/api/upcoming',
+      desc: 'Anime yang akan datang (status Upcoming), 30 per halaman.',
+      fields: [
+        { id: 'upcomingPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+      ],
+      build: function (v) { return '/api/upcoming?page=' + enc(v.upcomingPage || '1'); },
+    },
+    {
+      icon: '🔥', title: 'Popular', path: '/api/popular',
+      desc: 'Terpopuler (30/halaman) atau 5 terpopuler beranda per periode.',
+      fields: [
+        { id: 'popularGenre', label: 'Genre (opsional)', type: 'text', value: 'Action', placeholder: 'Action', list: GENRE_HINTS },
+        {
+          id: 'popularPeriod', label: 'Periode beranda', type: 'select',
+          options: [
+            { v: '', t: 'Archive (?order=popular)' },
+            { v: 'weekly', t: 'Mingguan (beranda)' },
+            { v: 'monthly', t: 'Bulanan (beranda)' },
+            { v: 'alltime', t: 'Sepanjang masa (beranda)' },
+          ],
+        },
+        { id: 'popularPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+      ],
+      build: function (v) {
+        var u = '/api/popular?page=' + enc(v.popularPage || '1');
+        if (v.popularGenre) u += '&genre=' + enc(v.popularGenre);
+        if (v.popularPeriod) u += '&period=' + enc(v.popularPeriod);
+        return u;
+      },
     },
     {
       icon: '📅', title: 'Jadwal Rilis', path: '/api/schedule',
@@ -302,15 +374,13 @@
     },
     {
       icon: '🏷️', title: 'Semua Genre', path: '/api/genres',
-      desc: 'Daftar semua genre beserta jumlah series dan yang sedang tayang.',
+      desc: 'Daftar semua genre (90) dari filter situs.',
       fields: [
         {
           id: 'genresSort', label: 'Urutan', type: 'select',
           options: [
             { v: '', t: 'Default' },
             { v: 'az', t: 'A–Z' },
-            { v: 'popular', t: 'Populer' },
-            { v: 'ongoing', t: 'Ongoing' },
           ],
         },
       ],
@@ -320,19 +390,42 @@
       icon: '🎭', title: 'Anime per Genre', path: '/api/genre?slug=…',
       desc: 'Anime dalam satu genre, 10 per halaman. Boleh nama genre atau slug.',
       fields: [
-        {
-          id: 'genreName', label: 'Genre', type: 'text', value: 'action', wide: true, placeholder: 'action, slice-of-life, …',
-          list: ['action', 'adventure', 'comedy', 'drama', 'fantasy', 'horror', 'isekai', 'mystery', 'psychological', 'reincarnation', 'romance', 'school', 'sci-fi', 'shounen', 'slice-of-life', 'sports', 'supernatural', 'thriller'],
-        },
+        { id: 'genreName', label: 'Genre', type: 'text', value: 'action', wide: true, required: true, placeholder: 'action, slice-of-life, …', list: GENRE_HINTS },
         { id: 'genrePage', label: 'Halaman', type: 'number', value: '1', min: '1' },
       ],
       build: function (v) { return '/api/genre?slug=' + enc(v.genreName) + '&page=' + enc(v.genrePage || '1'); },
     },
     {
+      icon: '🔤', title: 'AZ List', path: '/api/azlists',
+      desc: 'Daftar anime A–Z (10 per halaman), pilih huruf lewat show.',
+      fields: [
+        {
+          id: 'azShow', label: 'Huruf (show)', type: 'select',
+          options: [
+            { v: '', t: 'Semua' },
+            { v: 'A', t: 'A' }, { v: 'B', t: 'B' }, { v: 'C', t: 'C' }, { v: 'D', t: 'D' },
+            { v: 'E', t: 'E' }, { v: 'F', t: 'F' }, { v: 'G', t: 'G' }, { v: 'H', t: 'H' },
+            { v: 'I', t: 'I' }, { v: 'J', t: 'J' }, { v: 'K', t: 'K' }, { v: 'L', t: 'L' },
+            { v: 'M', t: 'M' }, { v: 'N', t: 'N' }, { v: 'O', t: 'O' }, { v: 'P', t: 'P' },
+            { v: 'Q', t: 'Q' }, { v: 'R', t: 'R' }, { v: 'S', t: 'S' }, { v: 'T', t: 'T' },
+            { v: 'U', t: 'U' }, { v: 'V', t: 'V' }, { v: 'W', t: 'W' }, { v: 'X', t: 'X' },
+            { v: 'Y', t: 'Y' }, { v: 'Z', t: 'Z' },
+            { v: '0-9', t: '0-9' }, { v: '.', t: '.' },
+          ],
+        },
+        { id: 'azPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+      ],
+      build: function (v) {
+        var u = '/api/azlists?page=' + enc(v.azPage || '1');
+        if (v.azShow) u += '&show=' + enc(v.azShow);
+        return u;
+      },
+    },
+    {
       icon: '🔎', title: 'Search', path: '/api/search?q=…',
       desc: 'Cari anime berdasarkan kata kunci (page & per_page di sisi API).',
       fields: [
-        { id: 'searchQ', label: 'Kata kunci', type: 'text', value: 'Naruto', wide: true },
+        { id: 'searchQ', label: 'Kata kunci', type: 'text', value: 'black', wide: true, required: true },
         { id: 'searchPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
         { id: 'searchPerPage', label: 'Per halaman', type: 'number', value: '20', min: '1' },
       ],
@@ -342,22 +435,22 @@
     },
     {
       icon: '📖', title: 'Detail Anime', path: '/api/detail?slug=…',
-      desc: 'Sinopsis, rating, genre, dan daftar semua episode.',
+      desc: 'Sinopsis, rating, genre, semua episode, dan link taksonomi.',
       fields: [
-        { id: 'detailSlug', label: 'Slug / URL anime', type: 'text', value: 'black-clover-season-2-subtitle-indonesia', wide: true, placeholder: 'black-clover-season-2-subtitle-indonesia' },
+        { id: 'detailSlug', label: 'Slug / URL anime', type: 'text', value: 'black-clover-season-2-subtitle-indonesia', wide: true, required: true, placeholder: 'black-clover-season-2-subtitle-indonesia' },
       ],
       build: function (v) { return '/api/detail?slug=' + enc(v.detailSlug); },
     },
     {
       icon: '🎬', title: 'Episode / Streaming', path: '/api/episode?slug=…',
-      desc: 'Server embed, link download, skip OP/ED, dan CDN bila resolve aktif.',
+      desc: 'Server embed/direct, download, navigasi prev/next, rekomendasi, dan CDN bila resolve aktif.',
       fields: [
-        { id: 'episodeSlug', label: 'Slug episode', type: 'text', value: 'black-clover-season-2-episode-1-subtitle-indonesia', wide: true, placeholder: '…-episode-1-subtitle-indonesia' },
+        { id: 'episodeSlug', label: 'Slug episode', type: 'text', value: 'black-clover-season-2-episode-1-subtitle-indonesia', wide: true, required: true, placeholder: '…-episode-1-subtitle-indonesia' },
         { id: 'episodeServer', label: 'Server (opsional)', type: 'text', placeholder: 'semua server' },
         {
           id: 'episodeResolve', label: 'CDN .m3u8', type: 'select',
           options: [
-            { v: '', t: 'Tidak (iframe saja)' },
+            { v: '', t: 'Tidak (embed saja)' },
             { v: 'active', t: 'Server aktif' },
             { v: 'all', t: 'Semua server' },
           ],
@@ -370,8 +463,42 @@
         return u;
       },
     },
+    {
+      icon: '🍂', title: 'Season / Musim', path: '/api/season?slug=…',
+      desc: 'Anime per musim, contoh fall-2026 / summer-2026.',
+      fields: [
+        { id: 'seasonSlug', label: 'Slug musim', type: 'text', value: 'fall-2026', wide: true, required: true, placeholder: 'fall-2026' },
+      ],
+      build: function (v) { return '/api/season?slug=' + enc(v.seasonSlug); },
+    },
+    {
+      icon: '🧬', title: 'Studio / Cast / Director', path: '/api/studio|cast|director/:slug',
+      desc: 'Daftar anime dari satu studio, pengisi suara, atau sutradara.',
+      fields: [
+        {
+          id: 'taxType', label: 'Jenis', type: 'select',
+          options: [
+            { v: 'studio', t: 'Studio' },
+            { v: 'cast', t: 'Cast' },
+            { v: 'director', t: 'Director' },
+          ],
+        },
+        { id: 'taxSlug', label: 'Slug', type: 'text', value: 'studio-pierrot', required: true, placeholder: 'studio-pierrot', list: ['studio-pierrot', 'kajiwara-gakuto', 'tanemura-ayataka'] },
+        { id: 'taxPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+      ],
+      build: function (v) {
+        return '/api/' + enc(v.taxType || 'studio') + '/' + enc(v.taxSlug) + '?page=' + enc(v.taxPage || '1');
+      },
+    },
+    {
+      icon: '📰', title: 'Blog / Berita', path: '/api/blog',
+      desc: 'Daftar artikel blog; isi slug untuk membaca satu artikel.',
+      fields: [
+        { id: 'blogSlug', label: 'Slug artikel (opsional)', type: 'text', wide: true, placeholder: 'pertanyaan-yang-sering-diajukan' },
+      ],
+      build: function (v) { return v.blogSlug ? '/api/blog/' + enc(v.blogSlug) : '/api/blog'; },
+    },
   ];
-
   function enc(s) { return encodeURIComponent(String(s == null ? '' : s).trim()); }
 
   function fieldHtml(f) {
@@ -469,15 +596,13 @@
 
   function runCard(card, btn) {
     var v = valuesOf(card);
-    if (card.fields.some(function (f) { return f.id === 'searchQ' || f.id === 'detailSlug' || f.id === 'episodeSlug' || f.id === 'genreName'; })) {
-      var required = card.fields.filter(function (f) { return /Q|Slug|genreName/.test(f.id); });
-      for (var i = 0; i < required.length; i++) {
-        if (!v[required[i].id]) {
-          var inp = document.getElementById(required[i].id);
-          if (inp) inp.focus();
-          outputEl.innerHTML = '<span class="errline">⚠ Isi dulu kolom ' + required[i].label.toLowerCase() + '.</span>';
-          return;
-        }
+    var required = card.fields.filter(function (f) { return f.required; });
+    for (var i = 0; i < required.length; i++) {
+      if (!String(v[required[i].id] == null ? '' : v[required[i].id]).trim()) {
+        var inp = document.getElementById(required[i].id);
+        if (inp) inp.focus();
+        outputEl.innerHTML = '<span class="errline">⚠ Isi dulu kolom ' + required[i].label.toLowerCase() + '.</span>';
+        return;
       }
     }
     runUrl(card.build(v), btn);

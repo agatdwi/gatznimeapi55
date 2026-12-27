@@ -1,7 +1,7 @@
 const cheerio = require('cheerio');
 const { SITE } = require('../config');
 const { fetchHtml, absoluteUrl } = require('../lib/http');
-const { cleanText, findJsonLd, normalizeCards, parseInfoBox, pickImage } = require('../lib/normalize');
+const { cleanText, findJsonLd, normalizeCards, parseInfoBox, pickImage, taxonomyLinks } = require('../lib/normalize');
 const { cacheGet, cacheSet } = require('../lib/cache');
 
 // Detail seri di theme animestream (v10.hidoristream.online):
@@ -136,6 +136,7 @@ async function fallbackDetail(url, slug, cause) {
           episodes: [],
           batch: null,
           recommended: [],
+          taxonomy: null,
           fallbackSearch: { query: q, source, matches: cards.length },
         };
       }
@@ -254,6 +255,7 @@ async function scrapeDetail(url, { force = false } = {}) {
     episodes,
     batch: null,
     recommended: recommendations($),
+    taxonomy: taxonomyLinks($),
   };
 
   cacheSet(key, value, SITE.cacheTtlMs, SITE.cacheMax);

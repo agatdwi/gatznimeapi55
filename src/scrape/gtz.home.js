@@ -3,6 +3,7 @@ const { SITE } = require('../config');
 const { fetchHtml, slugFromHref } = require('../lib/http');
 const { normalizeCards, parsePagination, cleanText, parseRating } = require('../lib/normalize');
 const { cacheGet, cacheSet } = require('../lib/cache');
+const { parseBlogCards } = require('./gtz.blog');
 
 const PER_PAGE = SITE.homePerPage || 20;
 
@@ -125,6 +126,7 @@ async function scrapeHome(page = 1, { force = false, perPage } = {}) {
         popularAlltime,
         ongoing,
         completeLatest,
+        blog: parseBlogCards($),
         latestEpisodes: list.map((c) => ({
           title: c.title,
           episode: c.episodeNumber,

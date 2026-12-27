@@ -277,6 +277,45 @@ function parseInfoBox($, scope = null) {
   };
 }
 
+// Link taksonomi di blok .infox (studio, season, director, cast) + genre.
+// Bentuk: { name, slug, url } supaya web bisa langsung menautkan ke halaman
+// /api/studio/<slug>, /api/season/<slug>, /api/cast/<slug>, /api/director/<slug>.
+function taxonomyLinks($, scope = null) {
+  const $root = scope ? $(scope) : $.root();
+  const parse = ($a) => {
+    const href = absoluteUrl($a.attr('href'));
+    if (!href) return null;
+    let slug = null;
+    try {
+      const seg = new URL(href).pathname.split('/').filter(Boolean).pop();
+      slug = seg ? decodeURIComponent(seg) : null;
+    } catch { /* biarkan */ }
+    return { name: cleanText($a.text()) || slug, slug, url: href };
+  };
+  const pick = (selector) => {
+    const $a = $root.find(selector).first();
+    return $a.length ? parse($a) : null;
+  };
+  const collect = (selector) => {
+    const out = [];
+    const seen = new Set();
+    $root.find(selector).each((_, a) => {
+      const item = parse($(a));
+      if (!item || !item.slug || seen.has(item.slug)) return;
+      seen.add(item.slug);
+      out.push(item);
+    });
+    return out;
+  };
+  return {
+    studio: pick('.info-content a[href*="/studio/"]'),
+    season: pick('.info-content a[href*="/season/"]'),
+    director: pick('.info-content a[href*="/director/"]'),
+    casts: collect('.info-content a[href*="/cast/"]'),
+    genres: collect('.genxed a[href*="/genres/"]'),
+  };
+}
+
 function parseJsonLd($) {
   const nodes = [];
   $('script[type="application/ld+json"]').each((_, el) => {
@@ -495,6 +534,7 @@ module.exports = {
   normalizeCard,
   normalizeCards,
   parseInfoBox,
+  taxonomyLinks,
   parsePagination,
   parseJsonLd,
   findJsonLd,

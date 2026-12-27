@@ -10,8 +10,12 @@ const { scrapeGenres, scrapeGenre } = require('../src/scrape/gtz.genre');
 const { scrapeSearch } = require('../src/scrape/gtz.search');
 const { scrapeOngoing } = require('../src/scrape/gtz.ongoing');
 const { scrapeComplete } = require('../src/scrape/gtz.complete');
+const { scrapeUpcoming } = require('../src/scrape/gtz.upcoming');
 const { scrapePopular } = require('../src/scrape/gtz.popular');
 const { scrapeSchedule } = require('../src/scrape/gtz.schedule');
+const { scrapeAzLists } = require('../src/scrape/gtz.azlist');
+const { scrapeBlog, scrapeBlogDetail } = require('../src/scrape/gtz.blog');
+const { scrapeTaxonomy, scrapeSeason } = require('../src/scrape/gtz.taxonomy');
 
 const BASE = 'https://v10.hidoristream.online';
 const SERIES_SLUG = process.env.SMOKE_SLUG || 'black-clover-season-2-subtitle-indonesia';
@@ -49,12 +53,42 @@ function assert(cond, msg) {
   const po = await scrapePopular(1, { force: true, genre: 'Action' });
   assert(po.list.length === 30 && po.genre?.slug === 'action', `popular Action p1 = 30 item (first: ${po.list[0]?.title?.slice(0, 40)})`);
 
+  const pow = await scrapePopular(1, { force: true, period: 'weekly' });
+  const poa = await scrapePopular(1, { period: 'alltime' });
+  assert(pow.list.length > 0 && pow.list[0].slug !== poa.list[0].slug, `popular period: weekly (${pow.list[0]?.title?.slice(0, 30)}) beda dari alltime (${poa.list[0]?.title?.slice(0, 30)})`);
+
+  const up1 = await scrapeUpcoming(1, { force: true });
+  const up2 = await scrapeUpcoming(2);
+  assert(up1.list.length === 30 && up1.list[0].slug !== up2.list[0].slug, `upcoming p1/p2 = 30 item dan beda (first: ${up1.list[0]?.title?.slice(0, 40)})`);
+
+  const cf = await scrapeCatalog(1, { force: true, status: 'completed', type: 'tv', sub: 'sub', order: 'rating', genre: 'action' });
+  const cf2 = await scrapeCatalog(2, { status: 'completed', type: 'tv', sub: 'sub', order: 'rating', genre: 'action' });
+  assert(
+    cf.list.length === 30 && cf.list[0].slug !== cf2.list[0].slug && cf.filters.status === 'completed' && cf.filters.genres[0] === 'action',
+    `catalog filter status/type/sub/order/genre: p1/p2 beda (first: ${cf.list[0]?.title?.slice(0, 40)})`
+  );
+  let invalidFilter = null;
+  try { await scrapeCatalog(1, { status: 'ngaco' }); } catch (e) { invalidFilter = e; }
+  assert(invalidFilter && invalidFilter.status === 400, `catalog filter invalid -> ${invalidFilter?.status}: ${invalidFilter?.message}`);
+
   // --- GENRE ---
   const gl = await scrapeGenres({ force: true });
   assert(gl.list.length >= 80 && gl.list.some((g) => g.slug === 'action'), `genres list=${gl.list.length} (action -> ${gl.list.find((g) => g.slug === 'action')?.name})`);
   const ga1 = await scrapeGenre('action', 1, { force: true });
   const ga2 = await scrapeGenre('Action', 2, { force: true });
   assert(ga1.list.length === 10 && ga1.totalPages > 1 && ga1.list[0].slug !== ga2.list[0].slug, `genre action p1/p2 = 10 item, beda, totalPages=${ga1.totalPages}`);
+
+  const azA = await scrapeAzLists({ show: 'A', force: true });
+  const azZ = await scrapeAzLists({ show: 'Z' });
+  assert(
+    azA.list.length === 10 && azA.totalPages > 1 && azZ.list.length > 0 && azZ.list[0].slug !== azA.list[0].slug,
+    `azlists: show=A ${azA.list.length} item (totalPages=${azA.totalPages}), show=Z ${azZ.list.length} item`
+  );
+
+  // --- BLOG ---
+  const blog = await scrapeBlog({ force: true });
+  const blogDetail = await scrapeBlogDetail(blog.list[0].slug, { force: true });
+  assert(blog.list.length >= 1 && !!blogDetail.title && (blogDetail.content || '').length > 50, `blog: ${blog.list.length} artikel, detail "${blogDetail.title?.slice(0, 40)}" ${(blogDetail.content || '').length} char`);
 
   // --- SEARCH (page & per_page sisi API di atas 10 hasil/halaman sumber) ---
   const s1 = await scrapeSearch('one', 1, { force: true, perPage: 10 });
@@ -71,8 +105,24 @@ function assert(cond, msg) {
   const op = await scrapeDetail(`${BASE}/anime/one-piece-subtitle-indonesia/`, { force: true });
   assert(op.episodes.length >= 60 && op.episodes[0].episode < op.episodes[op.episodes.length - 1].episode, `detail One Piece: eps=${op.episodes.length} (${op.episodes[0].episode}-${op.episodes[op.episodes.length - 1].episode})`);
 
+  assert(
+    det.taxonomy?.studio?.slug === 'studio-pierrot' && det.taxonomy?.season?.slug === 'fall-2026' && det.taxonomy?.casts.length > 0 && det.taxonomy?.genres.length > 0,
+    `detail taxonomy: studio=${det.taxonomy?.studio?.slug} season=${det.taxonomy?.season?.slug} casts=${det.taxonomy?.casts.length} genres=${det.taxonomy?.genres.length}`
+  );
+
   const fb = await fallbackDetail(`${BASE}/anime/${SERIES_SLUG}/`, SERIES_SLUG, new Error('simulasi 403'));
   assert(fb.fallback === true && fb.title === det.title, `fallback detail (simulasi 403): "${fb.title}" fallback=${fb.fallback}`);
+
+  // --- TAKSONOMI & MUSIM ---
+  const studio = await scrapeTaxonomy('studio', 'studio-pierrot', 1, { force: true });
+  const cast1 = await scrapeTaxonomy('cast', 'kajiwara-gakuto', 1, { force: true });
+  const cast2 = await scrapeTaxonomy('cast', `${BASE}/cast/kajiwara-gakuto/page/2/`, undefined, { force: true });
+  const dir = await scrapeTaxonomy('director', 'tanemura-ayataka', 1, { force: true });
+  const season = await scrapeSeason('fall-2026', { force: true });
+  assert(studio.list.length > 0 && studio.taxonomy.name === 'Studio Pierrot', `studio: ${studio.taxonomy.name} → ${studio.list.length} seri`);
+  assert(cast1.list.length === 10 && cast2.list.length > 0 && cast1.list[0].slug !== cast2.list[0].slug, `cast: ${cast1.taxonomy.name} p1/p2 beda (totalPages=${cast1.totalPages}, p2=${cast2.list.length} item)`);
+  assert(dir.list.length > 0, `director: ${dir.taxonomy.name} → ${dir.list.length} seri`);
+  assert(season.list.length > 50 && season.list[0].studio && season.list[0].genres.length > 0, `season: ${season.season.name} → ${season.list.length} seri (contoh: ${season.list[0]?.title?.slice(0, 35)})`);
 
   // --- JADWAL ---
   const sch = await scrapeSchedule({ force: true });

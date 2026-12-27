@@ -31,17 +31,25 @@ Semua balasan berbentuk `{ status, data, meta }`.
 
 | Endpoint | Parameter umum | Isi `data` |
 |---|---|---|
-| `GET /api/home` | `page` | `list` rilisan terbaru (20/halaman, dari `/` dan `/page/n/`) + `sections` (`topRating`, `popularFall`, `popularWeekly`, `popularMonthly`, `popularAlltime`, `ongoing`, `completeLatest`, `latestEpisodes`) |
-| `GET /api/catalog` | `page` | Seluruh katalog `/anime/` per halaman (30/halaman, `?page=n`) |
+| `GET /api/home` | `page` | `list` rilisan terbaru (20/halaman, dari `/` dan `/page/n/`) + `sections` (`topRating`, `popularFall`, `popularWeekly`, `popularMonthly`, `popularAlltime`, `ongoing`, `completeLatest`, `blog`, `latestEpisodes`) |
+| `GET /api/catalog` | `page`, `status`, `type`, `sub`, `order`, `genre` | Seluruh katalog `/anime/` per halaman (30/halaman) + filter lengkap form situs |
 | `GET /api/ongoing` | `page` | Anime ongoing (`/anime/?status=ongoing`, 30/halaman) |
-| `GET /api/popular` | `page`, `genre` | Populer (`/anime/?order=popular`, 30/halaman), filter `genre` nama/slug boleh |
 | `GET /api/complete` | `page` | Anime tamat (`/anime/?status=completed`, 30/halaman) |
+| `GET /api/upcoming` | `page` | Segera tayang (`/anime/?status=upcoming`, 30/halaman) |
+| `GET /api/popular` | `page`, `genre`, `period` | Populer (`/anime/?order=popular`, 30/halaman) atau 5 terpopuler beranda per `period=weekly|monthly|alltime` |
 | `GET /api/schedule` | — | Jadwal rilis per hari (`/schedule/`) |
 | `GET /api/genres` | `sort` (`az`) | Daftar semua genre (90) dari form filter `/anime/` |
 | `GET /api/genre` | `slug`/`genre`/`name` (wajib), `page` | Anime per genre (`/genres/<slug>/`, 10/halaman, ada `totalPages`) |
+| `GET /api/azlists` | `show` (`A`–`Z`, `0-9`, `.`), `page` | Daftar anime A–Z (`/az-lists/`, 10/halaman) |
 | `GET /api/search` | `q` (wajib), `page`, `per_page` | Hasil pencarian (`/?s=q`), page/per_page di sisi API |
-| `GET /api/detail` | `slug` atau `url` | Detail anime + daftar episode |
-| `GET /api/episode` | `slug` atau `url`, `server`, `resolve` | Server embed/direct, download, navigasi prev/next, rekomendasi |
+| `GET /api/detail` | `slug` atau `url` | Detail anime + daftar episode + `taxonomy` (link studio/season/director/cast/genre) |
+| `GET /api/episode` | `slug` atau `url`, `server`, `resolve` | Server embed/direct, download, navigasi prev/next, rekomendasi, taksonomi |
+| `GET /api/studio/:slug` | `page` | Anime dari satu studio (`/studio/<slug>/`) |
+| `GET /api/cast/:slug` | `page` | Anime dari satu cast/seiyuu (`/cast/<slug>/`) |
+| `GET /api/director/:slug` | `page` | Anime dari satu sutradara (`/director/<slug>/`) |
+| `GET /api/season/:slug` | — | Anime per musim (`/season/<slug>/`, mis. `fall-2026`) |
+| `GET /api/blog` | — | Daftar artikel blog (`/blog/`) |
+| `GET /api/blog/:slug` | slug/URL | Isi satu artikel blog (teks + `contentHtml`) |
 
 Tambahan umum: `force=1` bypass cache, `legacy=1` mengembalikan bentuk lama
 (`data.list`/`data.sections` saja).
@@ -60,6 +68,33 @@ Catatan pagination:
   diambil dan dipotong sesuai permintaan (mis.
   `/api/search?q=one&per_page=20&page=2`). `totalItems`/`totalPages` dihitung dari
   halaman terakhir sumber.
+
+Filter `/api/catalog` (semua opsional, sesuai form filter situs):
+
+```
+status   = ongoing | completed | upcoming | hiatus
+type     = tv | movie | ova | ona | special | bd | music | live action
+sub      = sub | dub | raw
+order    = title | titlereverse | update | latest | popular | rating
+genre    = slug/nama genre, bisa lebih dari satu (pisahkan koma atau ulangi param)
+page     = nomor halaman (30 seri per halaman)
+```
+
+Contoh: `/api/catalog?status=completed&type=tv&sub=sub&order=rating&genre=action,shounen&page=1`.
+Nilai di luar daftar dijawab `400` dengan pesan yang menyebut nilai yang sah.
+
+**Fitur web lain yang tersedia:**
+- **AZ List** `/api/azlists?show=A&page=1` — daftar A–Z (10/halaman, `totalPages` tersedia).
+- **Segera Tayang** `/api/upcoming?page=1` — `status=upcoming`, 30/halaman.
+- **Popular beranda** `/api/popular?period=weekly|monthly|alltime` — 5 judul terpopuler
+  dari widget beranda (bisa difilter `genre=`), atau tanpa `period` untuk archive
+  `/anime/?order=popular` 30/halaman.
+- **Taksonomi** `/api/studio/<slug>`, `/api/cast/<slug>`, `/api/director/<slug>`
+  (masing-masing `page`, 10/halaman untuk cast) dan `/api/season/<slug>`
+  (60 judul per musim, markup `.card`). Link siap pakai ada di
+  `data.taxonomy` pada hasil detail/episode: `{ studio, season, director, casts[], genres[] }`.
+- **Blog** `/api/blog` dan `/api/blog/<slug>` — artikel/berita situs (judul, ringkasan,
+  tanggal, penulis, `content` teks dan `contentHtml`).
 
 ### Bentuk kartu anime (dipakai semua endpoint list)
 
@@ -330,17 +365,21 @@ src/
   lib/normalize.js     parser kartu (theme animestream), infobox, pagination, JSON-LD
   lib/embed.js         ekstraksi URL video langsung dari halaman embed (best-effort)
   lib/slug.js          slug/URL <-> target detail/episode
-  scrape/gtz.home.js       home /page/n/ + sections (populer/ongoing/complete)
-  scrape/gtz.archive.js    helper /anime/?page=&status=&order=&genre[]
-  scrape/gtz.catalog.js    katalog /anime/
+  scrape/gtz.home.js       home /page/n/ + sections (populer/ongoing/complete/blog)
+  scrape/gtz.archive.js    helper /anime/?page=&status=&type=&sub=&order=&genre[] + validasi filter
+  scrape/gtz.catalog.js    katalog /anime/ (+ filter)
   scrape/gtz.ongoing.js    /anime/?status=ongoing
   scrape/gtz.complete.js   /anime/?status=completed
-  scrape/gtz.popular.js    /anime/?order=popular (+ genre)
+  scrape/gtz.upcoming.js   /anime/?status=upcoming
+  scrape/gtz.popular.js    /anime/?order=popular atau widget beranda per periode
   scrape/gtz.genre.js      daftar genre + /genres/<slug>/page/n/
+  scrape/gtz.azlist.js     /az-lists/?show=A&page=n
+  scrape/gtz.taxonomy.js   /studio, /cast, /director, /season/<slug>
+  scrape/gtz.blog.js       /blog/ + /blog/<slug>/
   scrape/gtz.search.js     /?s= & /page/n/?s= (page/per_page di sisi API)
   scrape/gtz.schedule.js   /schedule/ per hari
-  scrape/gtz.detail.js     detail /anime/... + daftar episode + fallback
-  scrape/gtz.episode.js    episode + select.mirror base64 + download + nav
+  scrape/gtz.detail.js     detail /anime/... + daftar episode + taksonomi + fallback
+  scrape/gtz.episode.js    episode + select.mirror base64 + download + nav + taksonomi
   services/ controllers/ route/
 scripts/smoke.js       uji live end-to-end
 api/index.js            entrypoint Vercel

@@ -1,7 +1,7 @@
 const cheerio = require('cheerio');
 const { SITE } = require('../config');
 const { fetchHtml, absoluteUrl } = require('../lib/http');
-const { cleanText, findJsonLd, normalizeCards, parseInfoBox, pickImage } = require('../lib/normalize');
+const { cleanText, findJsonLd, normalizeCards, parseInfoBox, pickImage, taxonomyLinks } = require('../lib/normalize');
 const { resolveEmbedCdn } = require('../lib/embed');
 const { cacheGet, cacheSet } = require('../lib/cache');
 
@@ -321,6 +321,7 @@ async function scrapeEpisode(url, { force = false, server = null, resolve = fals
     downloadGroups: downloads.grouped,
     relatedEpisodes,
     recommended,
+    taxonomy: taxonomyLinks($),
   };
 
   cacheSet(key, value, SITE.episodeCacheTtlMs, SITE.cacheMax);
