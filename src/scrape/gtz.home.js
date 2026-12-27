@@ -1,183 +1,156 @@
 const cheerio = require('cheerio');
 const { SITE } = require('../config');
-const { fetchHtml, postForm } = require('../lib/http');
-const { normalizeCards, postIdsFrom, cleanText, decodeInlineScripts } = require('../lib/normalize');
+const { fetchHtml, slugFromHref } = require('../lib/http');
+const { normalizeCards, parsePagination, cleanText, parseRating } = require('../lib/normalize');
 const { cacheGet, cacheSet } = require('../lib/cache');
 
 const PER_PAGE = SITE.homePerPage || 20;
-let baseCache = null; // { ids, items, nonce, ajaxurl, sections, promise }
 
-function loadmoreParams(html) {
-  for (const decoded of decodeInlineScripts(html, 'misha_loadmore_params')) {
-    const nonce = (decoded.match(/"nonce"\s*:\s*"([^"]+)"/) || [])[1];
-    const ajaxurl = (decoded.match(/"ajaxurl"\s*:\s*"([^"]+)"/) || [])[1];
-    if (nonce) return { nonce, ajaxurl: ajaxurl || '/wp-admin/admin-ajax.php' };
-  }
-  return { nonce: null, ajaxurl: '/wp-admin/admin-ajax.php' };
-}
-
-function sidebarList($, headingIncludes) {
-  let result = [];
-  $('.side').each((_, el) => {
-    const heading = cleanText($(el).find('.sidebar-title').first().text()).toLowerCase();
-    if (!heading.includes(headingIncludes)) return;
-    result = normalizeCards($, el);
-    if (!result.length) {
-      // ul.latestepisodes versi ringkas: .lefts = judul, .video = "# 28"
-      $(el).find('ul.latestepisodes li a').each((__, a) => {
-        const href = $(a).attr('href');
-        const m = String(href || '').match(/\/anime\/([^/?#]+)\/?$/);
-        if (!m) return;
-        const title = cleanText($(a).find('.lefts').first().text());
-        const epText = cleanText($(a).find('.video').first().text());
-        result.push({
-          slug: m[1],
-          title,
-          titleEn: null,
-          titleJp: null,
-          url: href,
-          image: null,
-          rating: null,
-          type: null,
-          season: null,
-          status: null,
-          episodesText: epText || null,
-          episodeCount: epText ? Number((epText.match(/\d+/) || [])[0]) || null : null,
-          totalEpisodes: null,
-          completed: null,
-          genres: [],
-          synopsis: null,
-          seriesId: null,
-          rarity: null,
-        });
-      });
-    }
-  });
-  return result;
-}
-
-async function loadBase(force = false) {
-  if (!force && baseCache && !baseCache.promise) return baseCache;
-  if (!force && baseCache?.promise) return baseCache.promise;
-
-  const promise = (async () => {
-    const { html, url } = await fetchHtml('/');
-    const $ = cheerio.load(html);
-    const wrap = $('#postbaru .misha_posts_wrap').first();
-    const state = {
-      source: url,
-      items: normalizeCards($, wrap.length ? wrap : 'body'),
-      ids: postIdsFrom($, wrap.length ? wrap : 'body'),
-      ...loadmoreParams(html),
-      sections: {
-        topRating: sidebarList($, 'top rating'),
-        popularFall: sidebarList($, 'series popular'),
-        latestEpisodes: [],
-      },
-    };
-    // Sidebar "Episode Terbaru" isinya link episode (bukan /anime/), ambil manual
-    const latest = [];
-    $('.side ul.latestepisodes li a[href*="-episode-"]').each((_, a) => {
-      const href = $(a).attr('href');
-      const num = (String(href).match(/-episode-(\d+)\//) || [])[1];
-      latest.push({
-        title: cleanText($(a).find('.lefts').first().text()) || null,
-        episode: num ? Number(num) : null,
+// Widget "Anime Populer" di sidebar: .wpop-weekly / .wpop-monthly / .wpop-alltime
+// Struktur <li>: .ctr (peringkat), .imgseries a.series (href + poster),
+// .leftseries h4 a (judul), span a[rel=tag] (genre), .numscore (rating).
+function parsePopularWidget($, selector) {
+  const out = [];
+  $(selector)
+    .first()
+    .find('ul li')
+    .each((_, li) => {
+      const $li = $(li);
+      const $a = $li.find('.leftseries a.series, .imgseries a.series').first();
+      const href = $a.attr('href') || $li.find('.imgseries a').first().attr('href') || null;
+      const slug = slugFromHref(href);
+      if (!slug) return;
+      const $img = $li.find('.imgseries img').first();
+      const image =
+        $img.attr('data-src') || $img.attr('data-lazy-src') || $img.attr('data-original') || $img.attr('src') || null;
+      const title =
+        cleanText($li.find('.leftseries h4 a').first().text()) ||
+        cleanText($a.attr('title')) ||
+        cleanText($img.attr('alt')) ||
+        slug;
+      out.push({
+        slug,
+        kind: 'series',
+        rank: Number($li.find('.ctr').first().text().trim()) || out.length + 1,
+        title,
+        titleEn: null,
+        titleJp: null,
         url: href,
+        image: image && !/^data:image\/svg/i.test(image) ? image : null,
+        rating: parseRating($li.find('.numscore').first().text() || ''),
+        type: null,
+        season: null,
+        status: null,
+        episodesText: null,
+        episodeCount: null,
+        totalEpisodes: null,
+        completed: null,
+        genres: $li.find('.leftseries span a[rel="tag"]').map((__, e) => cleanText($(e).text())).get().filter(Boolean),
+        synopsis: null,
+        seriesId: Number($li.find('.leftseries a.series').first().attr('rel')) || null,
+        rarity: null,
+        seriesTitle: title,
+        episodeLabel: null,
+        episodeNumber: null,
+        sub: null,
       });
     });
-    state.sections.latestEpisodes = latest;
-    baseCache = state;
-    return state;
-  })();
-
-  baseCache = { promise };
-  try {
-    return await promise;
-  } catch (e) {
-    baseCache = null;
-    throw e;
-  }
+  return out;
 }
 
-// Satu chunk = PER_PAGE item. Chunk 1 dari HTML home; chunk berikutnya
-// dari AJAX action=loadmore (offset + displayed_posts[]), sama seperti
-// tombol "Load More" di situsnya. /page/2/ TIDAK dipakai karena isinya
-// sama persis dengan halaman 1.
-async function getChunk(page, { force = false } = {}) {
-  const key = `home:chunk:${page}`;
-  if (!force) {
-    const hit = cacheGet(key);
-    if (hit) return hit.value;
-  }
-
-  const base = await loadBase(force);
-  let chunk;
-  if (page <= 1) {
-    chunk = { items: base.items, ids: base.ids, hasNextPage: true };
-  } else {
-    // Kumpulkan semua id dari chunk-chunk sebelumnya
-    const prevIds = [];
-    for (let p = 1; p < page; p++) {
-      const prev = await getChunk(p, { force });
-      prevIds.push(...prev.ids);
-    }
-
-    const { text } = await postForm(base.ajaxurl, {
-      action: 'loadmore',
-      nonce: base.nonce || '',
-      offset: prevIds.length,
-      'displayed_posts[]': prevIds,
+// "Anime Ongoing (Airing)" di homepage: .ongoingseries ul li a
+// <span class="l">Judul Seri</span> <span class="r">Episode 12</span>
+function parseOngoingWidget($) {
+  const out = [];
+  $('.ongoingseries ul li a').each((_, a) => {
+    const $a = $(a);
+    const href = $a.attr('href');
+    if (!href) return;
+    const label = cleanText($a.find('.l').text()) || cleanText($a.attr('title'));
+    const epText = cleanText($a.find('.r').text());
+    const epNum = (epText.match(/([\d.]+)/) || [])[1];
+    out.push({
+      title: label || cleanText($a.attr('title')) || null,
+      episodeLabel: epText || null,
+      episode: epNum ? Number(epNum) : null,
+      url: href,
     });
-
-    if (!text || !text.trim() || text.trim() === '0') {
-      chunk = { items: [], ids: [], hasNextPage: false };
-    } else {
-      const $frag = cheerio.load(text, null, false);
-      chunk = {
-        items: normalizeCards($frag, 'body'),
-        ids: postIdsFrom($frag, 'body'),
-        hasNextPage: true,
-      };
-    }
-  }
-
-  cacheSet(key, chunk, SITE.cacheTtlMs, SITE.cacheMax);
-  return chunk;
+  });
+  return out;
 }
 
 async function scrapeHome(page = 1, { force = false, perPage } = {}) {
   const p = Math.max(1, Number(page) || 1);
-  const base = await loadBase(force);
-  const chunk = await getChunk(p, { force });
+  const key = `home:${p}`;
+  let cached = null;
+  if (!force) {
+    const hit = cacheGet(key);
+    if (hit) cached = hit.value;
+  }
 
-  let list = chunk.items;
+  if (!cached) {
+    const path = p <= 1 ? '/' : `/page/${p}/`;
+    const { html, url } = await fetchHtml(path);
+    const $ = cheerio.load(html);
+    const pg = parsePagination($, p);
+
+    const $listupd = $('.listupd');
+    const latestScope = $listupd.eq(0).length ? $listupd.eq(0) : $('body');
+    const completeScope = $listupd.eq(1).length ? $listupd.eq(1) : null;
+
+    const list = normalizeCards($, latestScope);
+    const completeLatest = completeScope ? normalizeCards($, completeScope) : [];
+
+    const popularWeekly = parsePopularWidget($, '.wpop-weekly');
+    const popularMonthly = parsePopularWidget($, '.wpop-monthly');
+    const popularAlltime = parsePopularWidget($, '.wpop-alltime');
+    const ongoing = parseOngoingWidget($);
+
+    cached = {
+      source: url,
+      page: p,
+      perPage: SITE.homePerPage,
+      list,
+      totalPages: null,
+      currentPage: p,
+      hasNextPage: pg.hasNextPage,
+      nextPage: pg.hasNextPage ? pg.nextPage || p + 1 : null,
+      prevPage: p > 1 ? p - 1 : null,
+      sections: {
+        latest: list,
+        topRating: popularAlltime,
+        popularFall: popularAlltime,
+        popularWeekly,
+        popularMonthly,
+        popularAlltime,
+        ongoing,
+        completeLatest,
+        latestEpisodes: list.map((c) => ({
+          title: c.title,
+          episode: c.episodeNumber,
+          episodeLabel: c.episodeLabel,
+          url: c.url,
+        })),
+      },
+    };
+  }
+
+  let list = cached.list;
   if (perPage) list = list.slice(0, Math.max(1, Number(perPage) || PER_PAGE));
 
-  // Intip chunk berikutnya untuk hasNextPage yang benar (hasilnya ter-cache
-  // sebagai chunk berikutnya, jadi tidak mubazir).
-  let hasNextPage = false;
-  try {
-    const next = await getChunk(p + 1, { force });
-    hasNextPage = next.items.length > 0;
-  } catch { /* biarkan false bila AJAX gagal */ }
-
   return {
-    source: base.source,
+    source: cached.source,
     scrapedAt: new Date().toISOString(),
-    page: p,
+    page: cached.page,
     perPage: list.length,
     list,
-    sections: {
-      latest: chunk.items,
-      topRating: base.sections.topRating,
-      popularFall: base.sections.popularFall,
-      latestEpisodes: base.sections.latestEpisodes,
-    },
-    hasNextPage,
-    nextPage: hasNextPage ? p + 1 : null,
-    prevPage: p > 1 ? p - 1 : null,
+    sections: cached.sections,
+    totalPages: cached.totalPages,
+    currentPage: cached.currentPage,
+    hasNextPage: cached.hasNextPage,
+    nextPage: cached.hasNextPage ? cached.nextPage || cached.page + 1 : null,
+    prevPage: cached.prevPage,
   };
 }
 
-module.exports = { scrapeHome, getChunk, loadBase, PER_PAGE };
+module.exports = { scrapeHome, parsePopularWidget, parseOngoingWidget, PER_PAGE };

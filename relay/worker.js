@@ -36,10 +36,10 @@ export default {
     }
     const host = u.hostname.toLowerCase();
     const allowed =
-      host === 's13.nontonanimeid.boats' ||
-      host.endsWith('.nontonanimeid.boats') ||
-      host === 'kotakanimeid.link' ||
-      host.endsWith('.kotakanimeid.link');
+      host === 'hidoristream.online' ||
+      host.endsWith('.hidoristream.online') ||
+      host === 'hidoristream.my.id' ||
+      host.endsWith('.hidoristream.my.id');
     if (!allowed || u.protocol !== 'https:') {
       return Response.json({ error: 'domain tidak diizinkan: ' + host }, { status: 403 });
     }

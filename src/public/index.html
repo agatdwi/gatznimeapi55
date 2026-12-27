@@ -157,7 +157,7 @@
       <div class="logo">🎬</div>
       <div>
         <h1>Gatznime API</h1>
-        <p>Dashboard uji endpoint — data dari s13.nontonanimeid.boats</p>
+        <p>Dashboard uji endpoint — data dari v10.hidoristream.online</p>
       </div>
     </div>
     <span class="health" id="health" title="Status server API ini">
@@ -258,7 +258,7 @@
     },
     {
       icon: '🗂️', title: 'Katalog Semua Anime', path: '/api/catalog',
-      desc: 'Seluruh katalog anime, 20 per halaman (±195 halaman).',
+      desc: 'Seluruh katalog anime, 30 per halaman.',
       fields: [
         { id: 'catalogPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
       ],
@@ -275,7 +275,7 @@
     },
     {
       icon: '🔥', title: 'Popular', path: '/api/popular',
-      desc: 'Terpopuler per genre (5 judul per genre).',
+      desc: 'Terpopuler (30 per halaman), bisa difilter genre.',
       fields: [
         {
           id: 'popularGenre', label: 'Genre', type: 'select',
@@ -287,7 +287,7 @@
     },
     {
       icon: '✅', title: 'Complete', path: '/api/complete',
-      desc: 'Anime tamat (disaring dari stream home).',
+      desc: 'Anime tamat (status Completed), 30 per halaman.',
       fields: [
         { id: 'completePage', label: 'Halaman', type: 'number', value: '1', min: '1' },
         { id: 'completePerPage', label: 'Per halaman', type: 'number', value: '20', min: '1' },
@@ -318,7 +318,7 @@
     },
     {
       icon: '🎭', title: 'Anime per Genre', path: '/api/genre?slug=…',
-      desc: 'Anime dalam satu genre, 20 per halaman. Boleh nama genre atau slug.',
+      desc: 'Anime dalam satu genre, 10 per halaman. Boleh nama genre atau slug.',
       fields: [
         {
           id: 'genreName', label: 'Genre', type: 'text', value: 'action', wide: true, placeholder: 'action, slice-of-life, …',
@@ -330,7 +330,7 @@
     },
     {
       icon: '🔎', title: 'Search', path: '/api/search?q=…',
-      desc: 'Cari anime berdasarkan kata kunci.',
+      desc: 'Cari anime berdasarkan kata kunci (page & per_page di sisi API).',
       fields: [
         { id: 'searchQ', label: 'Kata kunci', type: 'text', value: 'Naruto', wide: true },
         { id: 'searchPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
@@ -344,7 +344,7 @@
       icon: '📖', title: 'Detail Anime', path: '/api/detail?slug=…',
       desc: 'Sinopsis, rating, genre, dan daftar semua episode.',
       fields: [
-        { id: 'detailSlug', label: 'Slug / URL anime', type: 'text', value: 'black-clover-2nd-season', wide: true, placeholder: 'black-clover-2nd-season' },
+        { id: 'detailSlug', label: 'Slug / URL anime', type: 'text', value: 'black-clover-season-2-subtitle-indonesia', wide: true, placeholder: 'black-clover-season-2-subtitle-indonesia' },
       ],
       build: function (v) { return '/api/detail?slug=' + enc(v.detailSlug); },
     },
@@ -352,7 +352,7 @@
       icon: '🎬', title: 'Episode / Streaming', path: '/api/episode?slug=…',
       desc: 'Server embed, link download, skip OP/ED, dan CDN bila resolve aktif.',
       fields: [
-        { id: 'episodeSlug', label: 'Slug episode', type: 'text', value: 'black-clover-2nd-season-episode-1', wide: true, placeholder: '…-episode-1' },
+        { id: 'episodeSlug', label: 'Slug episode', type: 'text', value: 'black-clover-season-2-episode-1-subtitle-indonesia', wide: true, placeholder: '…-episode-1-subtitle-indonesia' },
         { id: 'episodeServer', label: 'Server (opsional)', type: 'text', placeholder: 'semua server' },
         {
           id: 'episodeResolve', label: 'CDN .m3u8', type: 'select',

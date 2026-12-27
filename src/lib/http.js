@@ -63,8 +63,8 @@ class HttpError extends Error {
 // ---------- SSRF guard ----------
 // Semua URL yang akan di-fetch wajib lolos allowlist ini:
 //  - origin persis sama dengan BASE_URL (situs sumber)
-//  - subdomain keluarga situs sumber (*.nontonanimeid.boats) via HTTPS
-//  - host embed/CDN resmi (*.kotakanimeid.link) via HTTPS, untuk resolve .m3u8
+//  - subdomain *.hidoristream.online (situs utama: v10, i0, i2, dst.) via HTTPS
+//  - subdomain *.hidoristream.my.id (stream embed, ayokunjungi, dst.) via HTTPS
 // URL liar dari HTML sumber (mis. http://169.254.169.254/...) ditolak di sini,
 // termasuk target redirect mana pun.
 function assertAllowedUrl(rawUrl) {
@@ -89,11 +89,13 @@ function assertAllowedUrl(rawUrl) {
   // Origin yang persis sama dengan BASE_URL (termasuk port kustom saat tes lokal)
   if (host === baseHost && u.port === base.port) return u;
 
-  const sameSiteFamily =
-    baseHost.endsWith('.nontonanimeid.boats') && host.endsWith('.nontonanimeid.boats');
-  const embedFamily = host === 'kotakanimeid.link' || host.endsWith('.kotakanimeid.link');
+  const suffixes = SITE.allowedHostSuffixes || [];
+  const inFamily = suffixes.some((s) => {
+    const suffix = String(s).toLowerCase().replace(/^\./, '');
+    return host === suffix || host.endsWith(`.${suffix}`);
+  });
 
-  if ((sameSiteFamily || embedFamily) && u.protocol === 'https:') return u;
+  if (inFamily && u.protocol === 'https:') return u;
 
   throw new HttpError(`URL di luar domain yang diizinkan: ${host}`, {
     status: 403,

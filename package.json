@@ -1,8 +1,8 @@
 {
-  "name": "nontonanimeid-scraper",
+  "name": "hidoristream-scraper",
   "version": "1.0.0",
   "private": true,
-  "description": "Scraper s13.nontonanimeid.boats yang disajikan lewat route API sendiri",
+  "description": "Scraper v10.hidoristream.online yang disajikan lewat route API sendiri",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

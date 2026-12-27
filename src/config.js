@@ -4,11 +4,17 @@ try {
   require('dotenv').config({ quiet: true });
 } catch { /* dotenv tidak ada / .env tidak ditemukan: pakai default di bawah */ }
 
+// Host yang boleh di-fetch (allowlist anti-SSRF).
+//  - origin persis BASE_URL selalu boleh
+//  - subdomain *.hidoristream.online (situs utama: v10, i0, i2, dst.)
+//  - subdomain *.hidoristream.my.id (stream embed, ayokunjungi, dst.)
+const DEFAULT_BASE_URL = 'https://v10.hidoristream.online';
+const ALLOWED_HOST_SUFFIXES = ['hidoristream.online', 'hidoristream.my.id'];
+
 // Semua pengaturan situs dan route ada di satu tempat.
 const SITE = {
-  baseUrl: (process.env.BASE_URL || 'https://s13.nontonanimeid.boats').replace(/\/$/, ''),
-  // Tidak ada API_BASE: semua URL API bersifat relatif (/api/...) sehingga
-  // otomatis mengikuti domain deploy (localhost saat lokal, domain Vercel saat live).
+  baseUrl: (process.env.BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, ''),
+  allowedHostSuffixes: ALLOWED_HOST_SUFFIXES,
   userAgent:
     process.env.SITE_UA ||
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -29,18 +35,20 @@ const SITE = {
   rateLimitPerMin: Number(process.env.RATE_LIMIT_PER_MIN || 120),
   // Batas ukuran respons situs sumber (proteksi dari respons raksasa/DoS).
   maxResponseBytes: Number(process.env.MAX_RESPONSE_BYTES || 15 * 1024 * 1024),
-  homePerPage: 20,
+  homePerPage: 20, // Rilisan Terbaru di beranda: 20 per halaman
+  catalogPerPage: 30, // /anime/ dan archive filter: 30 per halaman
+  genrePerPage: 10, // /genres/<slug>/: 10 per halaman
+  searchPerPage: 10, // /?s=: 10 per halaman di sumber
 };
 
-// Selector sesuai HTML asli s13.nontonanimeid.boats (diverifikasi dari halaman hidup).
+// Selector theme "animestream" di v10.hidoristream.online.
 const SELECTORS = {
-  homeWrap: '#postbaru .misha_posts_wrap',
-  card: 'article.animeseries, a.as-anime-card, a.gacha-card',
-  catalogGrid: '.as-anime-grid',
-  pagination: 'nav.pagination',
-  serverTabs: '.ka-server-box ul.tabs1.player li.kotak_player_option',
-  downloads: '.ksb-dl-links a',
-  episodeList: '.episode-list-items a.episode-item',
+  card: 'article.bs, div.bs, .bsx',
+  catalogGrid: '.listupd',
+  pagination: '.pagination, .hpage',
+  episodeList: '.eplister ul li a',
+  mirrors: 'select.mirror option',
+  downloads: '.mctnx .soraurlx',
 };
 
 const ROUTES = {
@@ -58,4 +66,4 @@ const ROUTES = {
   episode: '/episode',
 };
 
-module.exports = { SITE, SELECTORS, ROUTES };
+module.exports = { SITE, SELECTORS, ROUTES, DEFAULT_BASE_URL, ALLOWED_HOST_SUFFIXES };

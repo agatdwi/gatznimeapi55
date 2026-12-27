@@ -19,18 +19,23 @@ function badRequest(message) {
 class GtzService {
   // Terima URL penuh, path, atau slug polos. Balikan target ternormalisasi.
   resolve(input, expectedKind) {
-    const t = normalizeTarget(input);
+    const t = normalizeTarget(input, expectedKind === 'episode' ? 'episode' : null);
     if (!t) throw badRequest('Slug/URL tidak valid');
     if (expectedKind && t.kind !== expectedKind) {
       throw badRequest(
         expectedKind === 'detail'
           ? 'URL detail tidak valid (harus /anime/<slug>/ atau slug anime)'
-          : 'URL episode tidak valid (harus <slug>-episode-<n> atau URL episode)'
+          : 'URL episode tidak valid (harus <slug>-episode-<n>-subtitle-indonesia, slug root seri, atau URL episode)'
       );
     }
-    // Slug WP selalu huruf/angka/dash(/titik untuk episode spesial). Selain itu
-    // ditolak: tidak ada path traversal, spasi, atau kontrol yang lolos.
-    if (!/^[a-z0-9][a-z0-9.-]*$/i.test(t.slug) || t.slug.includes('..') || t.slug.endsWith('.')) {
+    // Slug WP: huruf/angka (termasuk unicode untuk judul Jepang), dash, titik
+    // (episode spesial). Tidak ada path traversal, spasi, atau karakter kontrol.
+    if (
+      !/^[\p{L}\p{N}][\p{L}\p{N}._~-]*$/u.test(t.slug) ||
+      t.slug.includes('..') ||
+      t.slug.endsWith('.') ||
+      t.slug.length > 300
+    ) {
       throw badRequest('Slug tidak valid');
     }
     return t;

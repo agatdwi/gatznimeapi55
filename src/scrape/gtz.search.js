@@ -1,75 +1,88 @@
 const cheerio = require('cheerio');
 const { SITE } = require('../config');
 const { fetchHtml } = require('../lib/http');
-const { normalizeCards, parsePagination, paginate } = require('../lib/normalize');
+const { normalizeCards, parsePagination } = require('../lib/normalize');
 const { cacheGet, cacheSet } = require('../lib/cache');
 
-const MAX_SERVER_PAGES = Number(process.env.SEARCH_MAX_SERVER_PAGES || 20);
-
-// Search: pakai page/per_page di sisi API.
-// Saat ini situs mengembalikan semua hasil dalam SATU halaman server
-// ("Halaman 1 dari 1 · N hasil"), jadi hasilnya dipotong di sini.
-// Bila suatu saat situs berpaginasi sungguhan (ada link /page/n/),
-// halaman server berikutnya diambil otomatis lalu digabung & dipotong.
-async function fetchAllSearchResults(query) {
-  const { html, url } = await fetchHtml(`/?s=${encodeURIComponent(query)}`);
-  const $ = cheerio.load(html);
-  const pg = parsePagination($);
-  const all = normalizeCards($, '.as-anime-grid');
-  const seen = new Set(all.map((a) => a.slug));
-  let source = url;
-
-  const totalPages = pg.totalPages || 1;
-  if (totalPages > 1) {
-    for (let n = 2; n <= Math.min(totalPages, MAX_SERVER_PAGES); n++) {
-      let fresh = [];
-      // WordPress biasanya /page/n/?s=q; sebagian tema memakai ?paged=n.
-      // Coba keduanya dan pakai yang benar-benar memberi hasil baru —
-      // format yang salah bisa saja membalas 200 dengan isi halaman 1.
-      for (const candidate of [`/page/${n}/?s=${encodeURIComponent(query)}`, `/?s=${encodeURIComponent(query)}&paged=${n}`]) {
-        let html = null;
-        try {
-          ({ html } = await fetchHtml(candidate));
-        } catch { continue; }
-        const cards = normalizeCards(cheerio.load(html), '.as-anime-grid');
-        const got = cards.filter((c) => !seen.has(c.slug));
-        if (got.length) { fresh = got; break; }
-      }
-      if (!fresh.length) break;
-      fresh.forEach((c) => seen.add(c.slug));
-      all.push(...fresh);
-    }
+// Search di theme animestream:
+//   /?s=<kata>               halaman server 1
+//   /page/<n>/?s=<kata>     halaman server n
+// Situs menampilkan 10 hasil per halaman server dengan .pagination.
+// API ini tetap menyediakan page & per_page (default 20) di sisi kita: potongan
+// yang diminta diambil dari halaman server yang diperlukan lalu disusun ulang.
+async function fetchSearchPage(query, n, force = false) {
+  const key = `search:page:${query.toLowerCase()}:${n}`;
+  if (!force) {
+    const hit = cacheGet(key);
+    if (hit) return hit.value;
   }
-
-  return { list: all, source };
+  const path = n <= 1 ? `/?s=${encodeURIComponent(query)}` : `/page/${n}/?s=${encodeURIComponent(query)}`;
+  const { html, url } = await fetchHtml(path);
+  const $ = cheerio.load(html);
+  const pg = parsePagination($, n);
+  const value = {
+    source: url,
+    items: normalizeCards($, '.listupd'),
+    totalPages: pg.totalPages || null,
+    hasNextPage: pg.hasNextPage,
+  };
+  cacheSet(key, value, SITE.cacheTtlMs, SITE.cacheMax);
+  return value;
 }
 
 async function scrapeSearch(query, page = 1, { force = false, perPage = 20 } = {}) {
-  const key = `search:${query.toLowerCase()}`;
-  let cached = null;
-  if (!force) {
-    const hit = cacheGet(key);
-    if (hit) cached = hit.value;
-  }
-  if (!cached) {
-    cached = await fetchAllSearchResults(query);
-    cacheSet(key, cached, SITE.cacheTtlMs, SITE.cacheMax);
+  const q = String(query || '').trim();
+  const p = Math.max(1, Math.floor(Number(page)) || 1);
+  const pp = Math.min(100, Math.max(1, Math.floor(Number(perPage)) || 20));
+
+  const first = await fetchSearchPage(q, 1, force);
+  const serverPerPage = first.items.length || SITE.searchPerPage;
+  const serverTotalPages = first.totalPages || 1;
+
+  // Hitung total hasil: halaman terakhir diambil sekali untuk tahu jumlah
+  // item terakhir (10 per halaman sebelumnya).
+  let totalItems = first.items.length;
+  if (serverTotalPages > 1) {
+    const last = await fetchSearchPage(q, serverTotalPages, false);
+    totalItems = (serverTotalPages - 1) * serverPerPage + last.items.length;
   }
 
-  const sliced = paginate(cached.list, page, perPage);
+  const start = (p - 1) * pp;
+  const end = start + pp;
+  const items = [];
+  if (start < totalItems) {
+    const fromServer = Math.floor(start / serverPerPage) + 1;
+    const toServer = Math.min(serverTotalPages, Math.ceil(end / serverPerPage));
+    for (let n = fromServer; n <= toServer; n++) {
+      const pageData = n === 1 ? first : await fetchSearchPage(q, n, false);
+      items.push(...pageData.items);
+    }
+  }
+  const offset = fromServerOffset(start, serverPerPage);
+  const list = items.slice(offset, offset + pp);
+  const totalPages = Math.max(1, Math.ceil(totalItems / pp));
+
   return {
-    source: cached.source,
+    source: first.source,
     scrapedAt: new Date().toISOString(),
-    query,
-    page: sliced.page,
-    perPage: sliced.perPage,
-    totalItems: sliced.totalItems,
-    totalPages: sliced.totalPages,
-    list: sliced.list,
-    hasNextPage: sliced.hasNextPage,
-    nextPage: sliced.nextPage,
-    prevPage: sliced.prevPage,
+    query: q,
+    page: p,
+    perPage: pp,
+    totalItems,
+    totalPages,
+    list,
+    hasNextPage: end < totalItems,
+    nextPage: end < totalItems ? p + 1 : null,
+    prevPage: p > 1 ? p - 1 : null,
+    serverPagination: {
+      perPage: serverPerPage,
+      totalPages: serverTotalPages,
+    },
   };
 }
 
-module.exports = { scrapeSearch, fetchAllSearchResults };
+function fromServerOffset(start, serverPerPage) {
+  return start % serverPerPage;
+}
+
+module.exports = { scrapeSearch, fetchSearchPage };
