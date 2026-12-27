@@ -1,0 +1,63 @@
+{
+  "format": "katalog anime multi-entri",
+  "versi_skema": 2,
+  "catatan": "Satu entri per anime/episode. Entri pertama sudah lengkap (player + CDN). Entri lain baru metadata; isi blok player/cdn saat HTML atau XHR-nya dikirim.",
+  "situs": {
+    "nama": "Nonton Anime ID",
+    "publisher": "NontonAnimeID",
+    "domain": "https://s13.nontonanimeid.boats",
+    "portal": "https://kotakanimeid.link/",
+    "embed_host": ["https://s1.kotakanimeid.link", "https://s2.kotakanimeid.link"],
+    "cdn_host": "https://cdn2.kotakanimeid.link",
+    "ajax_endpoint": "https://s13.nontonanimeid.boats/wp-admin/admin-ajax.php",
+    "ajax_nonce": "d0f8612037",
+    "skrip_player": "https://s13.nontonanimeid.boats/wp-content/themes/kotakanime/js/front.ajax.js?ver=1798002845",
+    "telegram": "https://t.me/kotakanime",
+    "discord": "https://discord.gg/qFjr66xvBj",
+    "facebook": "https://www.facebook.com/nontonanimeid.official/",
+    "ga_id": "G-S0L4FL6T3J",
+    "tema": "kotakanime",
+    "cache": "LiteSpeed Cache 7.9.5, 2026-12-27 10:09:12"
+  },
+  "pola": {
+    "halaman_anime": "https://s13.nontonanimeid.boats/anime/{slug}/",
+    "halaman_episode": "https://s13.nontonanimeid.boats/{slug}-episode-{n}/",
+    "embed": "https://{s1|s2}.kotakanimeid.link/video-embed/?vid={vid}",
+    "cdn": "https://cdn2.kotakanimeid.link/stream/{token}/{expiry}/v/{id_stream}/{kualitas}/index.m3u8"
+  },
+  "anime": [
+    {
+      "id": 1,
+      "slug": "kyouran-reijou-nia-liston-byoujaku-reijou-ni-tensei-shita-kamigoroshi-no-bujin-no-karei-naru-musouroku",
+      "judul": "Kyouran Reijou Nia Liston: Byoujaku Reijou ni Tensei shita Kamigoroshi no Bujin no Karei Naru Musouroku",
+      "judul_en": "Nia Liston: The Merciless Maiden",
+      "serial_id": 164797,
+      "serial_url": "https://s13.nontonanimeid.boats/anime/kyouran-reijou-nia-liston-byoujaku-reijou-ni-tensei-shita-kamigoroshi-no-bujin-no-karei-naru-musouroku/",
+      "tipe": "TV",
+      "musim": "Fall 2026",
+      "rating": 7.3,
+      "genre": ["Animation", "Fantasy", "Reincarnation"],
+      "studio": "Konami animation",
+      "bahasa": "id",
+      "sinopsis": "Terbaring di ranjang kematian tanpa harapan sembuh, Nia Liston kecil nyaris menyerah pada penyakitnya. Namun orang tuanya tak kenal putus asa, mencari obat ke pelosok paling jauh.",
+      "poster": "https://i0.wp.com/s13.nontonanimeid.boats/wp-content/uploads/2026/10/Kyouran-Reijou-Nia-Liston-Byoujaku-Reijou-ni-Tensei-shita-Kamigoroshi-no-Bujin-no-Karei-Naru-Musouroku.jpg",
+      "thumbnail_og": "https://imgb.nontonanimeid.boats/img/b/R29vZ2xl/AVvXsEg8aN56ykMzeDjVsulbN1cJZ4fbnKIimFXUf1Rbpb20HkZL3wZjW9pD6Js04RgZh00LVZtmbpilNZgLLezlb1oG5L_dGu1ghLplzyO0_t-tnSVmSTJ4p9gcYyT9oesq4ubgMdFAlW7JesDPZ5836fjOWxJbOjd4FkOSFAk7zFUJFuVPWGfgUXKDr4L1fWdr/s1280/Kyouran%20Reijou%20Nia%20Liston%20Byoujaku%20Reijou%20ni%20Tensei%20shita%20Kamigoroshi%20no%20Bujin%20no%20Karei%20Naru%20Musouroku%20Episode%201.jpg",
+      "status_discrape": "lengkap",
+      "episode": [
+        {
+          "nomor": 1,
+          "judul": "Kyouran Reijou Nia Liston: Byoujaku Reijou ni Tensei shita Kamigoroshi no Bujin no Karei Naru Musouroku Episode 1 Sub Indo",
+          "url": "https://s13.nontonanimeid.boats/kyouran-reijou-nia-liston-byoujaku-reijou-ni-tensei-shita-kamigoroshi-no-bujin-no-karei-naru-musouroku-episode-1/",
+          "terbit": "2026-10-06T20:11:55+07:00",
+          "player": {
+            "autoplay": true,
+            "preview": false,
+            "loading_text": "Menyiapkan server",
+            "empty_text": "Server tidak tersedia",
+            "server_names": ["lokal-c", "kotakvideo", "nontonku", "nonton", "lokal-1080", "streamku", "ok-uhd"],
+            "servers": [
+              {"nomor": 1, "nama": "Server Nonton", "host": "s1.kotakanimeid.link", "loading": "default", "embed": "https://s1.kotakanimeid.link/video-embed/?vid=v3_8cCvHsbCfAHra6sK32tGtKBXOKi-F3_Sim9hN9fTesu7_6Dv6Glkwi7GZ7R-UsVC4EZG8RlDCOALitkRnFoOutTgprsJ2KBadBOnXiQ1eok-yOetFbSAyRREbdYB27I-fSrzFamGX7GsjobLmhJx4N1P1EnK4B0yrbO0uhAjxNFIw_k6fxlgGe_a25vEmOQpq0x7ptvoaCiZJEkG8eZRHr11XxAWGP9e-iv-Eluf3u4-ZqpHaWJIwofQz4-W1ihoVk4pOVTH9WLHoyeW4M9-rDMZfSOESwgIISgOChXeyLS_YTHSgnNd2dejhjRjNTUptyh8L7GqEjOu-5SUFDL09J3v7pP5V-TltSvMk9n9_TTuXdtYpGSSrcVBDcenhNPXQWeRz6XWKQ9LkgNW11cnLksPlQqqFWMD4lgA5KyPOfSHrhENvzUvglrOYbIOPydw22Gxtkp9X5mRqownXVbqN0tKZ906zItuT6aec8QqtAfAAs8B2QAsQPdQLEhohEUk2rl4kuJ3400le54gwgH9lT1AY3cWy4OB9xWUCA4iPoWbVQuVnnmVMtX6ZvU30oQwP0crUcjA509IT28Ke1FRtLQOXRI_R0Cp8a5GkFXqh96RCASAMrGMX3Qy4iXaflRwvqc5IJxhGRg"},
+              {"nomor": 2, "nama": "Server KotakVideo", "host": "s2.kotakanimeid.link", "loading": "lazy", "embed": "https://s2.kotakanimeid.link/video-embed/?vid=v3_KXiWxieq-jdWjwvL5FBFXYxbJHVuxSJQwt8QpjW3xOwOSG5pp5wHgtv3P0OVVPp07dC-aMn0abdt9I-Vchx-iGMK1JNkkVKu8kQXvE1A9HvnchQtTy6qd-ORVaCEXGZ5L9YTaBuOE76om754erFmk4KeKzlwd-JhjR94QkcUxsaF1pfUDdYPFfiDwOncLnAFZYEsjl8JtIv3K8pmDDt4vlKfL7mT1p6WFu6nEoMhAnx3aAMS0rKt4k6junWodkNvyh6F8BwlwjjrUbdzPWoPh8xjjUIj1sFcgsdhXnoPIkoUU7RKrRPJI1MxjMZrLvF_-VFh3ztLdtLvHDmpmAgsXHXjL2s8ekspq3WL5tAl28hl2mZLOAq5EMfLDcfEC6olAFd3VQcg2Hnk7R5AavOqwlnoTaG9VqdWet6q8GZI9JbV_OX7H8zGgPCXU6Ngdl0g1LQRmidsz_Sprmn2yscIlO2rT1R3A-9tFMB2Dke_LLlPyPdmwKv1py3QYEvsoa0CUnLM9quVXQBbO1MHfM2Ekc-FLJvnAbLThYjb5pE8zcAmB4ZCFGUrCqZa-G0_phh_Wltz-64UxiXD3eAK4XDoAjHC4tg4-4baJIXoOxLBoHtP3nNFEwaMQhZPNrViHZYvJOIoK5cWnlO1PuDe7bJngKRuoJ7P3nlfLUU_UYEXsgojsRQlrwlPc0rF1ZI8APvDooPtGuC57V-3VFohQZlU2DuxALNpGAtlbGb0eIwHcJb19uXM09W1Bta7Ay-PSLiPwmAJDQmEXk8"},
+              {"nomor": 3, "nama": "Server Nonton", "host": "s2.kotakanimeid.link", "loading": "lazy", "embed": "https://s2.kotakanimeid.link/video-embed/?vid=v3_dE_WRnq2oWB_jLKdmJKW_Pfw4uAcvJL5mC8q3lfFiv5G293oThBq-am-zfJBwD-VvgjZu9iOEK_YaGIZsup-odtGRWK_ZLIJzfjraFNz8n6XJ4r1UsXKI7Q41bogxTJfpyII52UAKpjS0Z2AU4mgJWb-jP9AFmlpQM8fVXXi_gfHcPZhqJdljI3v5EjtNClGYO1jvHfOS1_7unyZlebdV-wHWgIk-BD22YuY_DaRtuDcMo1j6nr4uj3KrANNnMIVyFfptk8pOft77fepo30EB8bw6u6IOiAbjrD945gpvu4i6op8_geCt-BF2Zk_lKSNLc6G12HCg1n9YAB74e_4ZcTqexn0Ajpp0819jKe3MLfnYtqkONvzOtWcBOKmRHgC87T0koLKd3BNEuu_67CZFiqCN3PYuDBN92iW1CzD2gKBE3FeBYlfcDC7b-5X3J3NfNPwfqeo5j5QrlNXMihhIlDSKNf7gJOoinOqkFtkQWJCRsIb_DAY0QOZDoGDuoBU5lnV5tUd2orGx1iY0rbgHAq4eiR0uGdnqvVsZTqwuqwcInuhvRsmaR09lhER7hUeFaH0hTMiwVE"},
+              {"nomor": 4, "nama": "Server Nonton", "host": "s1.kotakanimeid.link", "loading": "default", "embed": "https://s1.kotakanimeid.link/video-embed/?vid=v3_3Sed9Sk7fM7T-FD5lvt7lo4lJcVNSobbDIv8c819HT2CvVhnSfyX1DaNFzD1MekAHavA3pHYyeShOUW620tI1HXwOzV2RLRVcnwsx_0I3LEGq3Lvw7kBKYIYw_a0_oJ7UxY8xaipI52R6n3yGl574ZIe_GY-QLDRjvLqdCzeXjcA1ddEjm3UrS3rL17UF3otLKAhCIMwahSdiLMblya376KeE00oFf3ioTpyHFrSPG0YhuB_IKQDnctrYh5Z8l4rVDcGr9diUUNBHkOEirI3tL-hnXVzAjDXb9nRfSevyXQXuJZivJ-xY1z3-sDRR3RQ30WQss4L6cvmADo4hp5B9FBjTkNFrk3RZ7R5ax-fjFExT1l305NM3MZAv7LDnLQXAl6rLN08IwEvtwQ-kfBYKT6fnz11MJbwTSxayznK1w_PVZrIkaChPp1ETNU85MsQyQF4kpAIqOzEZaFYvgXf8l9VQ_OkqY3wJ4VWaZ5IW3ZZ-AGAmxyijYBnu4bW0uaeVO1Ad46QBs6TZHfnkSskxhGgVf53bdLcRkkJHUWxl32x_eY9Vf_V7PT5f9WkmVypQLIunKib3FDE8H9L1gxn7Czf_nS49jFz"},
+              {"nomor": 5, "nama": "Server Nonton", "host": "s2.kotakanimeid.link", "loading": "lazy", "embed": "https://s2.kotakanimeid.link/video-embed/?vid=v3_qUdBLD5KZMw0Evh4AcJQh6HVLMYKVKzkENojX5UirjeGqlsHXeafQtEKIzwQx8VhkQEjbmiL-NmeiXKBoQEItNV3D4rWVLTqloIpVebrOeBsN9yxU2OBSfkE3xd3yqxjpj6pnbiPP7tneVYOqv0n5UXqqWe3iA4cDWiaeA88xop7rujZNRsMtBS67ZRZdtLar9tRCykKrpnpfV52FfL2xQ9PvHL

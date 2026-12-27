@@ -1,0 +1,250 @@
+{
+  "sumber": "fragmen HTML halaman episode NontonAnimeID (s13.nontonanimeid.boats)",
+  "catatan_iframe": "Fragmen HTML awal tidak memuat iframe; player dibangkitkan client-side oleh front.ajax.js lewat admin-ajax.php. Hasil XHR berhasil diambil terpisah dan dicatat di blok payload_xhr + iframe_terkumpul di bawah.",
+  "payload_xhr": {
+    "url": "https://s13.nontonanimeid.boats/wp-admin/admin-ajax.php",
+    "method": "POST",
+    "content_type": "multipart/form-data",
+    "body": {"action": "player_ajax", "nume": "1", "serverName": "Lokal-c", "nonce": "d0f861b037"},
+    "status": "200 OK",
+    "response_type": "text/html; charset=UTF-8",
+    "header_wajib": ["origin", "referer (halaman episode)", "cookie _kotak_did"],
+    "header_respon_menarik": {"x-kotak-device-token": "v2.061a63a0...1798334354.25835a8b...", "x-turbo-charged-by": "LiteSpeed", "cf-ray": "a704a82fc8d4f928-SIN"},
+    "catatan": "Response berisi potongan HTML dengan iframe embed, bukan JSON. Token vid terikat waktu dan kemungkinan terikat cookie _kotak_did."
+  },
+  "iframe_terkumpul": [
+    {"server": "Nonton", "host": "s1.kotakanimeid.link", "vid_awal": "v3_8cCvHsbCfAHra6sK32tGtKBXOKi"},
+    {"server": "Nonton", "host": "s1.kotakanimeid.link", "vid_awal": "v3_3Sed9Sk7fM7T-FD5lvt7lo4lJcVNS"},
+    {"server": "Nonton", "host": "s2.kotakanimeid.link", "vid_awal": "v3_dE_WRnq2oWB_jLKdmJKW_Pfw4uAcv"},
+    {"server": "KotakVideo", "host": "s2.kotakanimeid.link", "vid_awal": "v3_KXiWxieq-jdWjwvL5FBFXYxbJHVux"},
+    {"server": "Nonton", "host": "s2.kotakanimeid.link", "vid_awal": "v3_qUdBLD5KZMw0Evh4AcJQh6HVLMYK"},
+    {"server": "Cepat", "host": "s2.kotakanimeid.link", "vid_awal": "v3_V47vtQTTRQk3oDpFHxiLw2-2SMdrnS", "catatan": "diawali notice iklan pop-up (div.tagpst1.redtext.notice-iklan)"},
+    {"server": "Cepat", "host": "s2.kotakanimeid.link", "vid_awal": "v3_MfGBJZw5EQvJKhd5p5MaEZchpGg2Dtr", "catatan": "diawali notice iklan pop-up (div.tagpst1.redtext.notice-iklan)"}
+  ],
+  "pola_embed": "https://<s1|s2>.kotakanimeid.link/video-embed/?vid=v3_<token base64url>",
+  "langkah_sisa": "Buka URL iframe di tab baru, filter Network m3u8/mp4, atau jalankan performance.getEntriesByType('resource') di Console embed untuk dapat tautan stream asli.",
+  "qol_player": {
+    "skrip": "js/episode-player-qol.js?ver=1798018032",
+    "fitur": [
+      {"nama": "skip_op", "label": "Skip OP", "keterangan": "Tombol loncat intro yang muncul saat opening berjalan."},
+      {"nama": "skip_ed", "label": "Skip ED", "keterangan": "Tombol loncat outro di akhir episode."},
+      {"nama": "auto_next", "label": "Auto Next", "keterangan": "Pindah otomatis ke episode berikutnya saat video selesai."},
+      {"nama": "pindah_server", "label": "Ganti server", "keterangan": "Tujuh server, tiap server memanggil player_ajax dengan serverName berbeda."},
+      {"nama": "lanjut_nonton", "label": "Lanjut nonton", "keterangan": "Melanjutkan posisi terakhir dari history.js."},
+      {"nama": "loading_text", "label": "Menyiapkan server", "keterangan": "Teks saat iframe sedang dimuat."},
+      {"nama": "empty_text", "label": "Server tidak tersedia", "keterangan": "Teks saat semua server gagal."}
+    ],
+    "pendukung": {
+      "marathon.js": "mode maraton antar episode",
+      "history.js": "posisi tonton terakhir",
+      "watch-tracker.js": "pelacakan durasi nonton",
+      "KotakWatchConfig.pingUrl": "https://s13.nontonanimeid.boats/wp-json/kotakanime/v1/gamification/watch-ping"
+    },
+    "catatan": "Daftar fitur diambil dari konfigurasi dan nama skrip yang tercatat di halaman; waktu skip OP/ED per episode tidak ada di HTML, jadi perlu diukur dari metadata video tiap episode."
+  },
+  "url_embed_tertes": {
+    "server": "Nonton",
+    "host": "s1.kotakanimeid.link",
+    "status": "sudah dites pengguna, bisa diputar",
+    "url": "https://s1.kotakanimeid.link/video-embed/?vid=v3_3Sed9Sk7fM7T-FD5lvt7lo4lJcVNSobbDIv8c819HT2CvVhnSfyX1DaNFzD1MekAHavA3pHYyeShOUW620tI1HXwOzV2RLRVcnwsx_0I3LEGq3Lvw7kBKYIYw_a0_oJ7UxY8xaipI52R6n3yGl574ZIe_GY-QLDRjvLqdCzeXjcA1ddEjm3UrS3rL17UF3otLKAhCIMwahSdiLMblya376KeE00oFf3ioTpyHFrSPG0YhuB_IKQDnctrYh5Z8l4rVDcGr9diUUNBHkOEirI3tL-hnXVzAjDXb9nRfSevyXQXuJZivJ-xY1z3-sDRR3RQ30WQss4L6cvmADo4hp5B9FBjTkNFrk3RZ7R5ax-fjFExT1l305NM3MZAv7LDnLQXAl6rLN08IwEvtwQ-kfBYKT6fnz11MJbwTSxayznK1w_PVZrIkaChPp1ETNU85MsQyQF4kpAIqOzEZaFYvgXf8l9VQ_OkqY3wJ4VWaZ5IW3ZZ-AGAmxyijYBnu4bW0uaeVO1Ad46QBs6TZHfnkSskxhGgVf53bdLcRkkJHUWxl32x_eY9Vf_V7PT5f9WkmVypQLIunKib3FDE8H9L1gxn7Czf_nS49jFz",
+    "catatan": "Token vid terikat waktu; jangan disimpan sebagai tautan permanen."
+  },
+  "player": {
+    "objek": "kotakajax",
+    "endpoint": "/wp-admin/admin-ajax.php",
+    "nonce": "d0f861b037",
+    "autoload": "1",
+    "is_preview": "0",
+    "server": ["lokal-c", "kotakvideo", "nontonku", "nonton", "lokal-1080", "streamku", "ok-uhd"],
+    "loading_text": "Menyiapkan server",
+    "loading_img": "https://s13.nontonanimeid.boats/wp-content/themes/kotakanime/images/forum/stickers/chibi_popcorn.webp",
+    "empty_text": "Server tidak tersedia",
+    "empty_img": "https://s13.nontonanimeid.boats/wp-content/themes/kotakanime/images/forum/stickers/chibi_server_off.webp",
+    "skrip": [
+      "js/front.ajax.js?ver=1798002845",
+      "js/episode-player-qol.js?ver=1798018032"
+    ]
+  },
+  "KotakSyncConfig": {
+    "endpoint": "https://kotak-bookmark-sync.kotakanime.workers.dev",
+    "softLimit": "300",
+    "maxLimit": "500",
+    "syncIntervalHours": "24",
+    "bookmarkPageUrl": "https://s13.nontonanimeid.boats/bookmark/",
+    "migrateTargetOrigin": "",
+    "migrateAutoRedirect": "",
+    "wpRestNonce": "",
+    "wpAdminAccount": null,
+    "sso": {
+      "enabled": true,
+      "brokerUrl": "https://kotak-auth-broker.kotakanime.workers.dev",
+      "exchangeUrl": "https://s13.nontonanimeid.boats/wp-json/kotakanime/v1/forum/sso/exchange",
+      "logoutUrl": "https://s13.nontonanimeid.boats/wp-json/kotakanime/v1/forum/sso/logout",
+      "discord": true,
+      "google": false,
+      "telegram": true,
+      "email": true
+    }
+  },
+  "KotakForumConfig": {
+    "restBase": "https://s13.nontonanimeid.boats/wp-json/kotakanime/v1/forum",
+    "pulseUrl": "https://s13.nontonanimeid.boats/wp-content/themes/kotakanime/api/forum_pulse.php",
+    "wpNonce": "",
+    "hubUrl": "https://s13.nontonanimeid.boats/forum/",
+    "jadwalUrl": "https://s13.nontonanimeid.boats/jadwal-rilis/",
+    "aiZoneUrl": "https://s13.nontonanimeid.boats/ai-zone/",
+    "animeBaseUrl": "https://s13.nontonanimeid.boats/anime/",
+    "pwaPortal": {
+      "enabled": true,
+      "portalUrl": "https://kotakanimeid.link/?portal=1&install=1",
+      "infoResmiUrl": "https://kotakanimeid.link/info-resmi",
+      "label": "KotakAnimeID",
+      "tagline": "Auto-Domain Aktif · Tanpa APK · 100% Gratis",
+      "dnsPrimary": "1dot1dot1dot1.cloudflare-dns.com",
+      "dnsSecondary": "dns.google"
+    },
+    "pinnedInfo": [
+      {
+        "id": "pwa-auto-domain",
+        "badge": "PWA",
+        "title": "Pasang App KotakAnimeID — Auto-Domain Terbaru Anti Ganti Alamat",
+        "body": "Cukup 1 ikon Web App (PWA) di layar utama HP/PC: otomatis mengarah ke domain NontonAnimeID terbaru saat alamat berganti, plus notifikasi Push info domain & episode baru. 100% gratis & tanpa file APK.",
+        "ctaLabel": "Pasang App",
+        "ctaAction": "portal",
+        "ctaUrl": "https://kotakanimeid.link/?portal=1&install=1",
+        "scope": "all"
+      }
+    ],
+    "botEnabled": "1",
+    "botName": "NontonAnimeID",
+    "enableGlobal": "1",
+    "globalAutoRecycle": "1",
+    "globalRetentionDays": "7",
+    "globalMaxMessages": "50",
+    "enableTickets": "1",
+    "ticketTtlDays": "7",
+    "ticketClosedRetentionDays": "3",
+    "ticketCategories": {
+      "bantuan": "Bantuan Umum",
+      "akun": "Akun & Sync",
+      "player": "Player / Video",
+      "lapor": "Laporan Privat",
+      "lainnya": "Lainnya"
+    },
+    "siteHosts": ["s13.nontonanimeid.boats"],
+    "enableUpload": "1",
+    "maxUploadKb": "2048",
+    "enableGif": "1",
+    "confirmBeforeSend": "",
+    "profanityEnabled": "1",
+    "profanityMaskStyle": "partial",
+    "warnThreshold": "3",
+    "antispamEnabled": "1",
+    "antispamMaxEmotes": "5",
+    "antispamMaxNewlines": "6",
+    "dailyWarnLimit": "3",
+    "rateCooldownSec": "4",
+    "rateGifCooldownSec": "15",
+    "turnstileSiteKey": "0x4AAAAAAA0U0TILOW_2LaY9",
+    "reactions": {
+      "fire": "🔥",
+      "mindblown": "🤯",
+      "cry": "😭",
+      "laugh": "😂",
+      "thumbsup": "👍",
+      "heart": "❤️",
+      "salute": "🫡",
+      "clap": "👏"
+    },
+    "sso": {
+      "enabled": true,
+      "brokerUrl": "https://kotak-auth-broker.kotakanime.workers.dev",
+      "discord": true,
+      "google": false,
+      "telegram": true,
+      "email": true
+    }
+  },
+  "KotakLiveSearchConfig": {
+    "baseCatalogUrl": "https://s13.nontonanimeid.boats/wp-content/uploads/kotak-hub/catalog.json",
+    "staticCatalogUrl": "https://s13.nontonanimeid.boats/wp-content/uploads/kotak-hub/catalog.json?v=1798335965",
+    "restCatalogUrl": "https://s13.nontonanimeid.boats/wp-json/kotakanime/v1/hub-catalog",
+    "baseSynonymsUrl": "https://s13.nontonanimeid.boats/wp-content/uploads/kotak-hub/search-synonyms.json",
+    "staticSynonymsUrl": "https://s13.nontonanimeid.boats/wp-content/uploads/kotak-hub/search-synonyms.json?v=1798336024",
+    "searchUrl": "https://s13.nontonanimeid.boats/",
+    "popularSearches": ["Black Clover", "Naruto", "Tokyo Revengers", "Isekai", "Tokyo", "Solo Leveling"]
+  },
+  "KotakNotifyConfig": {
+    "restBase": "https://s13.nontonanimeid.boats/wp-json/kotakanime/v1/feedback",
+    "feedbackUrl": "https://s13.nontonanimeid.boats/kritik-saran/",
+    "isLoggedIn": "",
+    "wpRestNonce": ""
+  },
+  "KotakWatchConfig": {
+    "pingUrl": "https://s13.nontonanimeid.boats/wp-json/kotakanime/v1/gamification/watch-ping"
+  },
+  "KotakDecorCatalog": {
+    "restUrl": "https://s13.nontonanimeid.boats/wp-json/kotakanime/v1",
+    "nonce": ""
+  },
+  "KotakFooterData": {
+    "gaId": "G-S0L4FL6T3J",
+    "ads": null
+  },
+  "lazy_load": {
+    "pemicu": "#ka-forum-root dengan data-mode=embed, atau klik .kaf-ep-jump-btn, atau hash #ka-forum-root / #ka_sso=, atau event kotaprefs:changed",
+    "rootMargin": "200px 0px",
+    "inject_css": [
+      "css/forum-chat.css?ver=1798002845",
+      "css/rpg-frames.css?ver=1797608555",
+      "css/wibu-decor.css?ver=1797621319"
+    ],
+    "inject_js": [
+      "js/wibu-decor.js?ver=1797620388",
+      "js/forum-chat.js?ver=1798046809"
+    ],
+    "bookmark_sync": {
+      "src": "js/bookmark-sync.js?ver=1798046809",
+      "syarat": "localStorage.ka_sync_code || localStorage.ka_sync_sso_info || KotakSyncConfig.wpAdminAccount || hash #migrate= || hash #ka_sso= || cookie ka_sync_bridge="
+    }
+  },
+  "skrip_versi": {
+    "preferences.js": "1797608555",
+    "history.js": "1797447295",
+    "footer-init.js": "1797946288",
+    "header-live-search.js": "1797608555",
+    "feedback-notify.js": "1798046809",
+    "more_fitur.js": "1797193987",
+    "episode-player-qol.js": "1798018032",
+    "watch-tracker.js": "1798002845",
+    "marathon.js": "1797513810",
+    "front.ajax.js": "1798002845",
+    "forum-chat.js": "1798046809",
+    "bookmark-sync.js": "1798046809",
+    "wibu-decor.js": "1797620388"
+  },
+  "zona_wibu": [
+    {"short": "AI Concierge", "tag": "AI", "url": "https://s13.nontonanimeid.boats/ai-concierge/", "svg": "images/hub/ai-concierge.svg"},
+    {"short": "Anime Lens", "tag": "Visual AI", "url": "https://s13.nontonanimeid.boats/anime-lens/", "svg": "images/hub/anime-lens.svg"},
+    {"short": "Karakter Anime", "tag": "240 Karakter", "url": "https://s13.nontonanimeid.boats/karakter-anime/", "svg": "images/hub/character-soul.svg"},
+    {"short": "Tes Dere 8-Sumbu", "tag": "Populer", "url": "https://s13.nontonanimeid.boats/tes-dere/", "svg": "images/hub/dere-prism.svg"},
+    {"short": "Kartu Isekai", "tag": "RPG Tes", "url": "https://s13.nontonanimeid.boats/tes-isekai/", "svg": "images/hub/isekai-guild.svg"},
+    {"short": "Level Wibu", "tag": "Sertifikat", "url": "https://s13.nontonanimeid.boats/tes-level-wibu/", "svg": "images/hub/sepuh-seal.svg"},
+    {"short": "Animedle Harian", "tag": "Harian", "url": "https://s13.nontonanimeid.boats/animedle/", "svg": "images/hub/animedle-cipher.svg"},
+    {"short": "Gacha Anime", "tag": "Pity SSR", "url": "https://s13.nontonanimeid.boats/gacha-anime/", "svg": "images/hub/gacha-gate.svg"},
+    {"short": "Tier List Maker", "tag": "Creator PNG", "url": "https://s13.nontonanimeid.boats/tier-list/", "svg": "images/hub/tier-crown.svg"},
+    {"short": "3×3 Grid + Roast", "tag": "Creator PNG", "url": "https://s13.nontonanimeid.boats/anime-3x3/", "svg": "images/hub/collage-3x3.svg"},
+    {"short": "Forum Diskusi", "tag": "Chat Live", "url": "https://s13.nontonanimeid.boats/forum/", "svg": "images/hub/forum-chat.svg"},
+    {"short": "Papan Komunitas", "tag": "Komunitas", "url": "https://s13.nontonanimeid.boats/komunitas/", "svg": "images/hub/community-board.svg"},
+    {"short": "Leaderboard", "tag": "Top 50", "url": "https://s13.nontonanimeid.boats/leaderboard/", "svg": "images/hub/leaderboard-trophy.svg"},
+    {"short": "Bookmark & Wrapped", "tag": "Profil + Sync", "url": "https://s13.nontonanimeid.boats/bookmark/", "svg": "images/hub/wrapped-vinyl.svg"},
+    {"short": "Kritik & Saran", "tag": "Vote & Reply", "url": "https://s13.nontonanimeid.boats/kritik-saran/", "svg": "images/hub/feedback-box.svg"},
+    {"short": "Pengaturan Situs", "tag": "18 Opsi", "url": "https://s13.nontonanimeid.boats/pengaturan/", "svg": "images/hub/settings-gear.svg"}
+  ],
+  "episode_terbaru": [
+    {"judul": "Seitokai ni mo Ana wa Aru!", "eps": 12, "url": "https://s13.nontonanimeid.boats/seitokai-ni-mo-ana-wa-aru-episode-12/"},
+    {"judul": "Black Clover 2nd Season", "eps": 13, "url": "https://s13.nontonanimeid.boats/black-clover-2nd-season-episode-13/"},
+    {"judul": "Detective Conan", "eps": 1225, "url": "https://s13.nontonanimeid.boats/detective-conan-episode-1225/"},
+    {"judul": "Shuiro no Kamen", "eps": 12, "url": "https://s13.nontonanimeid.boats/shuiro-no-kamen-episode-12/"},
+    {"judul": "Tokyo Revengers: Santen Sensou-hen", "eps": 13, "url": "https://s13.nontonanimeid.boats/tokyo-revengers-santen-sensou-hen-episode-13/"},
+    {"judul": "Hotaru no Yomeiri", "eps": 12, "url": "https://s

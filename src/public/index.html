@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gatznime API · Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0f1c; --bg2:#111827; --card:rgba(30,41,59,.72); --line:#334155;
+    --text:#e2e8f0; --muted:#94a3b8; --faint:#64748b;
+    --accent:#6366f1; --accent2:#818cf8; --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+    --radius:20px; --radius-sm:12px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+    background:linear-gradient(160deg,var(--bg) 0%,#0f172a 55%,var(--bg2) 100%);
+    color:var(--text); min-height:100vh; padding:1.5rem 1rem 3rem;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  a{color:var(--accent2)}
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+    padding:1.1rem 1.4rem;margin-bottom:1.4rem;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    backdrop-filter:blur(10px);
+  }
+  .brand{display:flex;align-items:center;gap:.9rem;min-width:0}
+  .brand .logo{
+    width:46px;height:46px;flex:0 0 46px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#4f52e0,#6366f1);color:#fff;font-size:1.25rem;
+    box-shadow:0 8px 20px rgba(79,82,224,.35);
+  }
+  .brand h1{font-size:1.3rem;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .brand p{font-size:.82rem;color:var(--muted);margin-top:.15rem}
+  .health{
+    display:inline-flex;align-items:center;gap:.5rem;font-size:.82rem;font-weight:600;
+    padding:.5rem .9rem;border-radius:999px;border:1px solid var(--line);background:#0f172a;color:var(--muted);
+  }
+  .health .dot{width:9px;height:9px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 3px rgba(251,191,36,.18)}
+  .health.on .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+  .health.off .dot{background:var(--err);box-shadow:0 0 0 3px rgba(248,113,113,.18)}
+
+  /* ---------- kartu endpoint ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(315px,1fr));gap:1rem;margin-bottom:1.4rem}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:1.15rem 1.2rem 1.25rem;display:flex;flex-direction:column;gap:.85rem;
+    backdrop-filter:blur(8px);transition:border-color .18s,transform .18s;
+  }
+  .card:hover{border-color:#4f46e5;transform:translateY(-2px)}
+  .card-head{display:flex;align-items:flex-start;gap:.75rem}
+  .card-head .ico{
+    width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;
+    background:#1e1b4b;border:1px solid #4338ca;color:var(--accent2);font-size:1rem;
+  }
+  .card-head h3{font-size:1.02rem;font-weight:700;line-height:1.25}
+  .card-head .path{
+    font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--faint);margin-top:.15rem;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .card p.desc{font-size:.84rem;color:var(--muted);line-height:1.5}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  .fields .full{grid-column:1/-1}
+  label{display:block;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);margin-bottom:.3rem}
+  input,select{
+    width:100%;background:#0f172a;border:1px solid var(--line);border-radius:var(--radius-sm);
+    padding:.62rem .8rem;color:#fff;font-family:'Inter',sans-serif;font-size:.9rem;outline:none;transition:border-color .15s;
+  }
+  input::placeholder{color:#475569}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.22)}
+  input[type=number]{font-family:'JetBrains Mono',monospace}
+
+  .btn{
+    margin-top:auto;width:100%;border:0;cursor:pointer;border-radius:14px;
+    padding:.72rem 1rem;background:linear-gradient(145deg,#4f52e0,#6366f1);color:#fff;
+    font:600 .92rem 'Inter',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+    box-shadow:0 6px 14px rgba(79,82,224,.3);transition:transform .12s,box-shadow .12s,opacity .12s;
+  }
+  .btn:hover{box-shadow:0 9px 20px rgba(79,82,224,.4)}
+  .btn:active{transform:scale(.98)}
+  .btn[disabled]{opacity:.55;cursor:wait;transform:none}
+  .btn .spin{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:rot .7s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  /* ---------- panel respon ---------- */
+  .panel{
+    background:rgba(15,23,42,.85);border:1px solid var(--line);border-radius:var(--radius);
+    padding:1.1rem 1.2rem 1.2rem;backdrop-filter:blur(8px);
+  }
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin-bottom:.8rem}
+  .panel-head h2{font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+  .panel-head .endpoint{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--muted);font-weight:400;word-break:break-all}
+  .pill{
+    display:none;font-size:.72rem;font-weight:700;padding:.25rem .65rem;border-radius:999px;border:1px solid var(--line);
+  }
+  .pill.show{display:inline-flex}
+  .pill.ok{color:#052e22;background:var(--ok);border-color:var(--ok)}
+  .pill.err{color:#3b0a0a;background:var(--err);border-color:var(--err)}
+  .pill.info{color:var(--muted);background:#1e293b}
+  .panel-actions{display:flex;gap:.45rem;flex-wrap:wrap}
+  .mini-btn{
+    border:1px solid var(--line);background:#1e293b;color:var(--text);cursor:pointer;
+    font:600 .78rem 'Inter',sans-serif;padding:.45rem .8rem;border-radius:10px;
+    display:inline-flex;align-items:center;gap:.35rem;transition:border-color .15s,background .15s;
+    text-decoration:none;
+  }
+  .mini-btn:hover:not([disabled]){border-color:var(--accent);background:#24304a}
+  .mini-btn[disabled]{opacity:.45;cursor:not-allowed}
+  .mini-btn.copied{border-color:var(--ok);color:var(--ok)}
+
+  .hint{font-size:.8rem;color:var(--faint)}
+
+  pre{
+    background:#0b111e;border:1px solid #1e293b;border-radius:16px;padding:1rem 1.1rem;
+    font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.8rem;line-height:1.65;
+    color:#cbd5e1;overflow:auto;max-height:520px;white-space:pre;
+  }
+  pre .k{color:#93c5fd}
+  pre .s{color:#86efac}
+  pre .n{color:#fbbf24}
+  pre .b{color:#f9a8d4}
+  pre .errline{color:var(--err)}
+
+  .history{display:flex;flex-direction:column;gap:.5rem;margin-top:1rem}
+  .history:empty{display:none}
+  .history h4{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .chips{display:flex;flex-wrap:wrap;gap:.45rem}
+  .chip{
+    border:1px solid var(--line);background:#0f172a;color:var(--muted);cursor:pointer;
+    font-family:'JetBrains Mono',monospace;font-size:.72rem;padding:.4rem .7rem;border-radius:999px;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .chip:hover{border-color:var(--accent);color:var(--text)}
+
+  footer{margin-top:1.4rem;text-align:center;color:var(--faint);font-size:.78rem;border-top:1px dashed #2d3a5a;padding-top:1rem;line-height:1.7}
+
+  @media (max-width:560px){
+    body{padding:.8rem .6rem 2rem}
+    .grid{grid-template-columns:1fr}
+    .fields{grid-template-columns:1fr 1fr}
+    .brand p{display:none}
+    pre{font-size:.72rem;max-height:420px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo">🎬</div>
+      <div>
+        <h1>Gatznime API</h1>
+        <p>Dashboard uji endpoint — data dari s13.nontonanimeid.boats</p>
+      </div>
+    </div>
+    <span class="health" id="health" title="Status server API ini">
+      <span class="dot"></span><span id="healthText">memeriksa server…</span>
+    </span>
+    <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap" title="Hanya perlu diisi bila server dijalankan dengan env API_KEY. Tersimpan di browser ini saja.">
+      <label for="apiKeyInput" style="margin:0;text-transform:none;letter-spacing:0;font-size:.8rem">API key</label>
+      <input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false"
+             placeholder="opsional — bila API_KEY aktif"
+             style="width:230px;padding:.5rem .75rem">
+      <button class="mini-btn" id="btnSaveKey" type="button">Simpan</button>
+      <button class="mini-btn" id="btnClearKey" type="button">Hapus</button>
+    </div>
+  </header>
+
+  <div class="grid" id="cards">
+    <!-- kartu-kartu dibuat dari JS di bawah -->
+  </div>
+
+  <section class="panel" aria-label="Hasil respon API">
+    <div class="panel-head">
+      <h2>Respon
+        <span class="pill info" id="statusPill"></span>
+        <span class="endpoint" id="endpointLabel">belum ada request</span>
+      </h2>
+      <div class="panel-actions">
+        <button class="mini-btn" id="btnCopyUrl" disabled>⧉ Copy URL</button>
+        <button class="mini-btn" id="btnCopy" disabled>⧉ Copy JSON</button>
+        <button class="mini-btn" id="btnDownload" disabled>⬇ Download</button>
+        <a class="mini-btn" id="btnRaw" href="#" target="_blank" rel="noopener" style="display:none">↗ Raw</a>
+        <button class="mini-btn" id="btnClear">✕ Clear</button>
+      </div>
+    </div>
+    <p class="hint" id="panelHint">Klik <b>Execute</b> di kartu mana pun — atau tekan Enter di kolom isian — untuk melihat JSON-nya di sini.</p>
+    <pre id="output" aria-live="polite">Menunggu request pertama…</pre>
+
+    <div class="history" id="historyWrap" hidden>
+      <h4>Terakhir dijalankan</h4>
+      <div class="chips" id="historyChips"></div>
+    </div>
+  </section>
+
+  <footer>
+    Base API: <span style="font-family:'JetBrains Mono',monospace">/api/…</span> · Cache otomatis 10 menit (episode 5 menit) · Tambahkan <span style="font-family:'JetBrains Mono',monospace">&amp;force=1</span> untuk bypass cache<br>
+    Token <span style="font-family:'JetBrains Mono',monospace">.m3u8</span> punya masa berlaku — panggil ulang endpoint episode untuk tautan segar.
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var outputEl = document.getElementById('output');
+  var labelEl = document.getElementById('endpointLabel');
+  var hintEl = document.getElementById('panelHint');
+  var pillEl = document.getElementById('statusPill');
+  var btnCopy = document.getElementById('btnCopy');
+  var btnCopyUrl = document.getElementById('btnCopyUrl');
+  var btnDownload = document.getElementById('btnDownload');
+  var btnRaw = document.getElementById('btnRaw');
+  var historyWrap = document.getElementById('historyWrap');
+  var historyChips = document.getElementById('historyChips');
+
+  var lastRawText = '';
+  var lastUrl = '';
+  var history = [];
+
+  /* ---------------- API key (opsional, hanya di browser ini) ---------------- */
+  var apiKeyInput = document.getElementById('apiKeyInput');
+  try { apiKeyInput.value = localStorage.getItem('gatznime_api_key') || ''; } catch (e) { /* abaikan */ }
+  function apiHeaders() {
+    var k = apiKeyInput.value.trim();
+    return k ? { 'X-API-Key': k } : undefined;
+  }
+  document.getElementById('btnSaveKey').addEventListener('click', function () {
+    try {
+      if (apiKeyInput.value.trim()) localStorage.setItem('gatznime_api_key', apiKeyInput.value.trim());
+      else localStorage.removeItem('gatznime_api_key');
+    } catch (e) { /* abaikan */ }
+    var b = this;
+    var old = b.textContent;
+    b.textContent = '✓ Tersimpan';
+    setTimeout(function () { b.textContent = old; }, 1200);
+  });
+  document.getElementById('btnClearKey').addEventListener('click', function () {
+    apiKeyInput.value = '';
+    try { localStorage.removeItem('gatznime_api_key'); } catch (e) { /* abaikan */ }
+  });
+
+  /* ---------------- definisi kartu endpoint ---------------- */
+  var CARDS = [
+    {
+      icon: '🏠', title: 'Home', path: '/api/home',
+      desc: 'Episode terbaru, 20 per halaman.',
+      fields: [
+        { id: 'homePage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+      ],
+      build: function (v) { return '/api/home?page=' + enc(v.homePage || '1'); },
+    },
+    {
+      icon: '🗂️', title: 'Katalog Semua Anime', path: '/api/catalog',
+      desc: 'Seluruh katalog anime, 20 per halaman (±195 halaman).',
+      fields: [
+        { id: 'catalogPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+      ],
+      build: function (v) { return '/api/catalog?page=' + enc(v.catalogPage || '1'); },
+    },
+    {
+      icon: '🔄', title: 'Ongoing', path: '/api/ongoing',
+      desc: 'Anime yang sedang tayang musim ini.',
+      fields: [
+        { id: 'ongoingPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+        { id: 'ongoingPerPage', label: 'Per halaman', type: 'number', value: '20', min: '1' },
+      ],
+      build: function (v) { return '/api/ongoing?page=' + enc(v.ongoingPage || '1') + '&per_page=' + enc(v.ongoingPerPage || '20'); },
+    },
+    {
+      icon: '🔥', title: 'Popular', path: '/api/popular',
+      desc: 'Terpopuler per genre (5 judul per genre).',
+      fields: [
+        {
+          id: 'popularGenre', label: 'Genre', type: 'select',
+          options: ['Action', 'Comedy', 'Fantasy', 'Isekai', 'Romance', 'School'],
+        },
+        { id: 'popularPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+      ],
+      build: function (v) { return '/api/popular?genre=' + enc(v.popularGenre) + '&page=' + enc(v.popularPage || '1'); },
+    },
+    {
+      icon: '✅', title: 'Complete', path: '/api/complete',
+      desc: 'Anime tamat (disaring dari stream home).',
+      fields: [
+        { id: 'completePage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+        { id: 'completePerPage', label: 'Per halaman', type: 'number', value: '20', min: '1' },
+      ],
+      build: function (v) { return '/api/complete?page=' + enc(v.completePage || '1') + '&per_page=' + enc(v.completePerPage || '20'); },
+    },
+    {
+      icon: '📅', title: 'Jadwal Rilis', path: '/api/schedule',
+      desc: 'Jadwal rilis per hari minggu ini.',
+      fields: [],
+      build: function () { return '/api/schedule'; },
+    },
+    {
+      icon: '🏷️', title: 'Semua Genre', path: '/api/genres',
+      desc: 'Daftar semua genre beserta jumlah series dan yang sedang tayang.',
+      fields: [
+        {
+          id: 'genresSort', label: 'Urutan', type: 'select',
+          options: [
+            { v: '', t: 'Default' },
+            { v: 'az', t: 'A–Z' },
+            { v: 'popular', t: 'Populer' },
+            { v: 'ongoing', t: 'Ongoing' },
+          ],
+        },
+      ],
+      build: function (v) { return '/api/genres' + (v.genresSort ? '?sort=' + enc(v.genresSort) : ''); },
+    },
+    {
+      icon: '🎭', title: 'Anime per Genre', path: '/api/genre?slug=…',
+      desc: 'Anime dalam satu genre, 20 per halaman. Boleh nama genre atau slug.',
+      fields: [
+        {
+          id: 'genreName', label: 'Genre', type: 'text', value: 'action', wide: true, placeholder: 'action, slice-of-life, …',
+          list: ['action', 'adventure', 'comedy', 'drama', 'fantasy', 'horror', 'isekai', 'mystery', 'psychological', 'reincarnation', 'romance', 'school', 'sci-fi', 'shounen', 'slice-of-life', 'sports', 'supernatural', 'thriller'],
+        },
+        { id: 'genrePage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+      ],
+      build: function (v) { return '/api/genre?slug=' + enc(v.genreName) + '&page=' + enc(v.genrePage || '1'); },
+    },
+    {
+      icon: '🔎', title: 'Search', path: '/api/search?q=…',
+      desc: 'Cari anime berdasarkan kata kunci.',
+      fields: [
+        { id: 'searchQ', label: 'Kata kunci', type: 'text', value: 'Naruto', wide: true },
+        { id: 'searchPage', label: 'Halaman', type: 'number', value: '1', min: '1' },
+        { id: 'searchPerPage', label: 'Per halaman', type: 'number', value: '20', min: '1' },
+      ],
+      build: function (v) {
+        return '/api/search?q=' + enc(v.searchQ) + '&page=' + enc(v.searchPage || '1') + '&per_page=' + enc(v.searchPerPage || '20');
+      },
+    },
+    {
+      icon: '📖', title: 'Detail Anime', path: '/api/detail?slug=…',
+      desc: 'Sinopsis, rating, genre, dan daftar semua episode.',
+      fields: [
+        { id: 'detailSlug', label: 'Slug / URL anime', type: 'text', value: 'black-clover-2nd-season', wide: true, placeholder: 'black-clover-2nd-season' },
+      ],
+      build: function (v) { return '/api/detail?slug=' + enc(v.detailSlug); },
+    },
+    {
+      icon: '🎬', title: 'Episode / Streaming', path: '/api/episode?slug=…',
+      desc: 'Server embed, link download, skip OP/ED, dan CDN bila resolve aktif.',
+      fields: [
+        { id: 'episodeSlug', label: 'Slug episode', type: 'text', value: 'black-clover-2nd-season-episode-1', wide: true, placeholder: '…-episode-1' },
+        { id: 'episodeServer', label: 'Server (opsional)', type: 'text', placeholder: 'semua server' },
+        {
+          id: 'episodeResolve', label: 'CDN .m3u8', type: 'select',
+          options: [
+            { v: '', t: 'Tidak (iframe saja)' },
+            { v: 'active', t: 'Server aktif' },
+            { v: 'all', t: 'Semua server' },
+          ],
+        },
+      ],
+      build: function (v) {
+        var u = '/api/episode?slug=' + enc(v.episodeSlug);
+        if (v.episodeServer) u += '&server=' + enc(v.episodeServer);
+        if (v.episodeResolve) u += '&resolve=' + enc(v.episodeResolve);
+        return u;
+      },
+    },
+  ];
+
+  function enc(s) { return encodeURIComponent(String(s == null ? '' : s).trim()); }
+
+  function fieldHtml(f) {
+    var inner = '';
+    if (f.type === 'select') {
+      inner = '<select id="' + f.id + '">' + f.options.map(function (o) {
+        var val = typeof o === 'string' ? o : o.v;
+        var txt = typeof o === 'string' ? o : o.t;
+        return '<option value="' + val.replace(/"/g, '&quot;') + '">' + escapeHtml(txt) + '</option>';
+      }).join('') + '</select>';
+    } else {
+      var listAttr = f.list ? ' list="' + f.id + '-list"' : '';
+      inner = '<input id="' + f.id + '" type="' + f.type + '"' + listAttr
+        + (f.value != null ? ' value="' + String(f.value).replace(/"/g, '&quot;') + '"' : '')
+        + (f.placeholder ? ' placeholder="' + f.placeholder.replace(/"/g, '&quot;') + '"' : '')
+        + (f.min ? ' min="' + f.min + '"' : '')
+        + ' autocomplete="off" spellcheck="false">';
+      if (f.list) {
+        inner += '<datalist id="' + f.id + '-list">' + f.list.map(function (o) {
+          return '<option value="' + String(o).replace(/"/g, '&quot;') + '">';
+        }).join('') + '</datalist>';
+      }
+    }
+    return '<div class="' + (f.wide ? 'full' : '') + '"><label for="' + f.id + '">' + escapeHtml(f.label) + '</label>' + inner + '</div>';
+  }
+
+  var cardsEl = document.getElementById('cards');
+  CARDS.forEach(function (card, idx) {
+    var el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML =
+      '<div class="card-head"><div class="ico">' + card.icon + '</div>' +
+      '<div style="min-width:0"><h3>' + escapeHtml(card.title) + '</h3>' +
+      '<div class="path">' + escapeHtml(card.path) + '</div></div></div>' +
+      '<p class="desc">' + escapeHtml(card.desc) + '</p>' +
+      (card.fields.length ? '<div class="fields">' + card.fields.map(fieldHtml).join('') + '</div>' : '') +
+      '<button class="btn" type="button" data-run="' + idx + '">▶&nbsp; Execute</button>';
+    cardsEl.appendChild(el);
+
+    var btn = el.querySelector('[data-run]');
+    btn.addEventListener('click', function () { runCard(card, btn); });
+    el.querySelectorAll('input,select').forEach(function (inp) {
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); runCard(card, btn); }
+      });
+    });
+  });
+
+  function valuesOf(card) {
+    var v = {};
+    card.fields.forEach(function (f) {
+      var el = document.getElementById(f.id);
+      v[f.id] = el ? el.value : '';
+    });
+    return v;
+  }
+
+  /* ---------------- eksekusi request ---------------- */
+  function setPill(mode, text) {
+    pillEl.className = 'pill show ' + mode;
+    pillEl.textContent = text;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightJson(text) {
+    var esc = escapeHtml(text);
+    return esc.replace(/("(\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, function (m, str, _g, colon) {
+      if (colon) return '<span class="k">' + str + '</span>' + colon;
+      if (typeof str === 'string') return '<span class="s">' + str + '</span>';
+      if (m === 'true' || m === 'false') return '<span class="b">' + m + '</span>';
+      if (m === 'null') return '<span class="b">null</span>';
+      return '<span class="n">' + m + '</span>';
+    });
+  }
+
+  function pushHistory(url) {
+    history = history.filter(function (h) { return h !== url; });
+    history.unshift(url);
+    history = history.slice(0, 8);
+    historyWrap.hidden = false;
+    historyChips.innerHTML = '';
+    history.forEach(function (u) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.textContent = u;
+      chip.title = 'Jalankan lagi: ' + u;
+      chip.addEventListener('click', function () { runUrl(u, null); });
+      historyChips.appendChild(chip);
+    });
+  }
+
+  function runCard(card, btn) {
+    var v = valuesOf(card);
+    if (card.fields.some(function (f) { return f.id === 'searchQ' || f.id === 'detailSlug' || f.id === 'episodeSlug' || f.id === 'genreName'; })) {
+      var required = card.fields.filter(function (f) { return /Q|Slug|genreName/.test(f.id); });
+      for (var i = 0; i < required.length; i++) {
+        if (!v[required[i].id]) {
+          var inp = document.getElementById(required[i].id);
+          if (inp) inp.focus();
+          outputEl.innerHTML = '<span class="errline">⚠ Isi dulu kolom ' + required[i].label.toLowerCase() + '.</span>';
+          return;
+        }
+      }
+    }
+    runUrl(card.build(v), btn);
+  }
+
+  async function runUrl(url, btn) {
+    var originalBtnHtml = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Memuat…'; }
+    labelEl.textContent = url;
+    hintEl.style.display = 'none';
+    setPill('info', 'memuat…');
+    outputEl.textContent = 'Mengambil data dari server…';
+
+    var started = performance.now();
+    try {
+      var res = await fetch(url, { headers: apiHeaders() });
+      var text = await res.text();
+      var ms = Math.round(performance.now() - started);
+      var kb = (new Blob([text]).size / 1024).toFixed(1);
+      lastRawText = text;
+      lastUrl = url;
+
+      var pretty = text;
+      try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (e) { /* bukan JSON, tampilkan apa adanya */ }
+
+      setPill(res.ok ? 'ok' : 'err', 'HTTP ' + res.status + ' · ' + ms + ' ms · ' + kb + ' KB');
+      outputEl.innerHTML = res.ok ? highlightJson(pretty) : '<span class="errline">' + escapeHtml(pretty) + '</span>';
+
+      btnCopy.disabled = false;
+      btnCopyUrl.disabled = false;
+      btnDownload.disabled = false;
+      btnRaw.href = url;
+      btnRaw.style.display = '';
+      pushHistory(url);
+    } catch (err) {
+      setPill('err', 'gagal terhubung');
+      outputEl.innerHTML = '<span class="errline">⚠ ' + escapeHtml(err.message) + '\n\nPastikan server API berjalan (npm start), lalu coba lagi.</span>';
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = originalBtnHtml; }
+    }
+  }
+
+  /* ---------------- tombol panel ---------------- */
+  function copyText(text, btn, doneLabel) {
+    function done() {
+      var old = btn.textContent;
+      btn.textContent = doneLabel || '✓ Tersalin';
+      btn.classList.add('copied');
+      setTimeout(function () { btn.textContent = old; btn.classList.remove('copied'); }, 1400);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* abaikan */ }
+    document.body.removeChild(ta);
+  }
+
+  btnCopy.addEventListener('click', function () { if (lastRawText) copyText(lastRawText, btnCopy); });
+  btnCopyUrl.addEventListener('click', function () { if (lastUrl) copyText(new URL(lastUrl, location.href).href, btnCopyUrl); });
+  btnDownload.addEventListener('click', function () {
+    if (!lastRawText) return;
+    var blob = new Blob([lastRawText], { type: 'application/json' });
+    var name = lastUrl.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'response';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
+  });
+  document.getElementById('btnClear').addEventListener('click', function () {
+    lastRawText = '';
+    lastUrl = '';
+    labelEl.textContent = 'belum ada request';
+    pillEl.className = 'pill';
+    hintEl.style.display = '';
+    outputEl.textContent = 'Menunggu request pertama…';
+    btnCopy.disabled = btnCopyUrl.disabled = btnDownload.disabled = true;
+    btnRaw.style.display = 'none';
+  });
+
+  /* ---------------- status kesehatan API ---------------- */
+  var healthEl = document.getElementById('health');
+  var healthText = document.getElementById('healthText');
+  async function checkHealth() {
+    try {
+      var res = await fetch('/health');
+      if (!res.ok) throw new Error('bad');
+      var data = await res.json();
+      healthEl.className = 'health on';
+      healthText.textContent = 'API online · uptime ' + Math.round(data.uptime || 0) + ' dtk';
+    } catch (e) {
+      healthEl.className = 'health off';
+      healthText.textContent = 'API tidak terjangkau';
+    }
+  }
+  checkHealth();
+  setInterval(checkHealth, 20000);
+
+  /* kompatibilitas: fungsi global lama tetap tersedia bila ada yang memanggilnya */
+  window.callApi = function (endpoint) { runUrl(endpoint, null); };
+})();
+</script>
+</body>
+</html>

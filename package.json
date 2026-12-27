@@ -1,0 +1,21 @@
+{
+  "name": "nontonanimeid-scraper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scraper s13.nontonanimeid.boats yang disajikan lewat route API sendiri",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "smoke": "node scripts/smoke.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
