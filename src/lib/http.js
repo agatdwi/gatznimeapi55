@@ -122,6 +122,45 @@ async function readBodyLimited(res, urlForError) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
+// ---------- proxy keluar opsional ----------
+// Bila SOURCE_PROXY_URL diisi (mis. proxy HTTP di VPS/proxy residensial),
+// semua fetch ke situs sumber lewat sana. Ini jalur perbaikan utama saat
+// IP datacenter (Vercel) diblokir Cloudflare dengan 403: yang terlihat
+// server sumber adalah IP proxy, bukan IP datacenter.
+let proxyDispatcher;
+let proxyTried = false;
+function getProxyDispatcher() {
+  if (proxyTried) return proxyDispatcher || null;
+  proxyTried = true;
+  const proxyUrl = process.env.SOURCE_PROXY_URL || process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
+  if (!proxyUrl) return null;
+  try {
+    const { ProxyAgent } = require('undici');
+    proxyDispatcher = new ProxyAgent(proxyUrl);
+  } catch {
+    proxyDispatcher = null;
+  }
+  return proxyDispatcher || null;
+}
+
+// Header client-hints yang konsisten dengan User-Agent Chrome yang dipakai,
+// supaya permukaan header kita menyerupai satu browser yang sama terus.
+function secChHeaders(ua) {
+  const m = String(ua || '').match(/Chrome\/(\d+)/);
+  if (!m) return {};
+  const v = m[1];
+  const platform = /Windows/.test(ua) ? '"Windows"'
+    : /Macintosh|Mac OS/.test(ua) ? '"macOS"'
+    : /Android/.test(ua) ? '"Android"'
+    : /Linux/.test(ua) ? '"Linux"'
+    : '"Windows"';
+  return {
+    'Sec-CH-UA': `"Chromium";v="${v}", "Google Chrome";v="${v}", "Not-A.Brand";v="99"`,
+    'Sec-CH-UA-Mobile': /Mobile|Android/.test(ua) ? '?1' : '?0',
+    'Sec-CH-UA-Platform': platform,
+  };
+}
+
 const RETRYABLE_STATUS = new Set([403, 408, 429, 500, 502, 503, 504]);
 
 function mapUpstreamStatus(upstream) {
@@ -146,9 +185,32 @@ async function attemptOnce(initialUrl, { method, body, contentType, referer, hea
   let currentContentType = contentType;
   try {
     for (let redirects = 0; ; redirects++) {
+      // Sec-Fetch-* sesuai jenis request: navigasi dokumen untuk halaman HTML,
+      // sisanya subresource/ajax. Site dihitung dari asal Referer.
+      const isNavigation =
+        currentMethod === 'GET' && String(headers.Accept || '').includes('text/html');
+      let fetchSite = 'cross-site';
+      try {
+        if (referer && new URL(referer).host === new URL(currentUrl).host) fetchSite = 'same-origin';
+      } catch { /* biarkan cross-site */ }
       const hdrs = {
         'User-Agent': SITE.userAgent,
         'Accept-Language': 'id-ID,id;q=0.9,en;q=0.8',
+        'Accept-Encoding': 'gzip, deflate, br',
+        ...secChHeaders(SITE.userAgent),
+        ...(isNavigation
+          ? {
+              'Upgrade-Insecure-Requests': '1',
+              'Sec-Fetch-Dest': 'document',
+              'Sec-Fetch-Mode': 'navigate',
+              'Sec-Fetch-Site': fetchSite,
+              'Sec-Fetch-User': '?1',
+            }
+          : {
+              'Sec-Fetch-Dest': 'empty',
+              'Sec-Fetch-Mode': currentMethod === 'POST' ? 'cors' : 'no-cors',
+              'Sec-Fetch-Site': fetchSite,
+            }),
         Referer: referer,
         ...headers,
       };
@@ -156,12 +218,14 @@ async function attemptOnce(initialUrl, { method, body, contentType, referer, hea
       const ck = cookieHeader();
       if (ck) hdrs.Cookie = ck;
 
+      const dispatcher = typeof getProxyDispatcher === 'function' ? getProxyDispatcher() : null;
       const res = await fetch(currentUrl, {
         method: currentMethod,
         body: currentMethod === 'GET' || currentMethod === 'HEAD' ? undefined : currentBody,
         signal: controller.signal,
         headers: hdrs,
         redirect: 'manual',
+        ...(dispatcher ? { dispatcher } : {}),
       });
       storeCookies(res);
 

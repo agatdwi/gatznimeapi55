@@ -145,6 +145,18 @@ Perbedaan di serverless yang perlu diketahui:
 - IP Vercel adalah IP datacenter: Cloudflare situs sumber lebih mudah
   menantangnya dibanding IP rumahan. Naikkan `THROTTLE_MS` bila sering kena
   403, dan andalkan cache + fallback detail yang sudah ada.
+- **Kena 403 di Vercel?** Bedakan dari pesannya:
+  - `Situs sumber membalas 403 (Cloudflare...)` (status API 503) → IP
+    datacenter diblokir Cloudflare. Perbaikannya: isi `SOURCE_PROXY_URL`
+    dengan proxy HTTP (VPS/proxy residensial kamu) di env Vercel, agar
+    request keluar lewat IP tersebut; atau jalankan di server non-serverless.
+    Header browser yang lebih lengkap sudah dipasang, tapi reputasi IP
+    datacenter tidak bisa ditutup header saja.
+  - `URL di luar domain yang diizinkan: <host>` (status 403) → env
+    `BASE_URL` di Vercel salah (mis. terisi domain deploy sendiri/localhost).
+    Harus `https://s13.nontonanimeid.boats`.
+  - Halaman HTML milik Vercel (bukan JSON) → Deployment Protection/domain
+    belum benar di project Vercel-nya.
 
 ### Soal "terdeteksi nge-scrape" oleh situs sumber
 
